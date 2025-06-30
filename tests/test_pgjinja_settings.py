@@ -3,13 +3,13 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from pgjinja.schemas.db_settings import DBSettings
+from pgjinja.schemas.pgjinja_settings import PgJinjaSettings
 
 
-class TestDBSettings:
+class TestPgJinjaSettings:
     def test_configuration_validation_with_defaults(self):
-        """Test that DBSettings initializes with valid defaults."""
-        settings = DBSettings(
+        """Test that PgJinjaSettings initializes with valid defaults."""
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr("testpass")
         )
@@ -25,9 +25,9 @@ class TestDBSettings:
         assert settings.application_name == "pgjinja"
 
     def test_configuration_validation_with_custom_values(self):
-        """Test that DBSettings validates custom configuration values."""
+        """Test that PgJinjaSettings validates custom configuration values."""
         custom_template_dir = Path("/custom/templates")
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="admin",
             password=SecretStr("secret123"),
             host="db.example.com",
@@ -52,7 +52,7 @@ class TestDBSettings:
     def test_secure_password_handling(self):
         """Test that password is securely handled using SecretStr."""
         password = "supersecret"
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr(password)
         )
@@ -67,7 +67,7 @@ class TestDBSettings:
 
     def test_string_representation_excludes_sensitive_info(self):
         """Test that string representation doesn't expose sensitive information."""
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr("supersecret"),
             host="db.example.com",
@@ -90,7 +90,7 @@ class TestDBSettings:
 
     def test_coninfo_property_generates_valid_connection_string(self):
         """Test that coninfo property generates a valid PostgreSQL connection string."""
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr("testpass"),
             host="localhost",
@@ -112,7 +112,7 @@ class TestDBSettings:
     def test_coninfo_handles_special_characters_in_password(self):
         """Test that coninfo properly handles special characters in password."""
         special_password = "pass@word!#$%"
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr(special_password)
         )
@@ -128,14 +128,14 @@ class TestDBSettings:
         """Test that required fields are validated."""
         # Missing user
         with pytest.raises(ValidationError) as exc_info:
-            DBSettings(password=SecretStr("testpass"))
+            PgJinjaSettings(password=SecretStr("testpass"))
 
         errors = exc_info.value.errors()
         assert any(error["loc"] == ("user",) for error in errors)
 
         # Missing password
         with pytest.raises(ValidationError) as exc_info:
-            DBSettings(user="testuser")
+            PgJinjaSettings(user="testuser")
 
         errors = exc_info.value.errors()
         assert any(error["loc"] == ("password",) for error in errors)
@@ -143,7 +143,7 @@ class TestDBSettings:
     def test_port_validation(self):
         """Test that port validation works correctly."""
         # Valid port
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr("testpass"),
             port=5432
@@ -152,7 +152,7 @@ class TestDBSettings:
 
         # Invalid port type should raise validation error
         with pytest.raises(ValidationError):
-            DBSettings(
+            PgJinjaSettings(
                 user="testuser",
                 password=SecretStr("testpass"),
                 port="invalid"
@@ -161,7 +161,7 @@ class TestDBSettings:
     def test_pool_size_validation(self):
         """Test that pool size validation works correctly."""
         # Valid pool sizes
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr("testpass"),
             min_size=1,
@@ -171,7 +171,7 @@ class TestDBSettings:
         assert settings.max_size == 10
 
         # None max_size should be allowed
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr("testpass"),
             min_size=2,
@@ -183,7 +183,7 @@ class TestDBSettings:
     def test_template_dir_path_handling(self):
         """Test that template_dir handles Path objects correctly."""
         # String path
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr("testpass"),
             template_dir="/tmp/templates"
@@ -193,7 +193,7 @@ class TestDBSettings:
 
         # Path object
         path_obj = Path("/custom/path")
-        settings = DBSettings(
+        settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr("testpass"),
             template_dir=path_obj

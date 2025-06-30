@@ -7,7 +7,7 @@ from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel
 
 from .pgjinja import PgJinja
-from .schemas.db_settings import DBSettings
+from .schemas.pgjinja_settings import PgJinjaSettings
 from .shared.common import get_model_fields, read_template
 
 logger = logging.getLogger(__name__)
@@ -33,11 +33,11 @@ class PgJinjaAsync(PgJinja):
         Basic async usage:
 
         >>> import asyncio
-        >>> from pgjinja import PgJinjaAsync, DBSettings
+        >>> from pgjinja import PgJinjaAsync, PgJinjaSettings
         >>> from pydantic import SecretStr
         >>>
         >>> async def main():
-        ...     settings = DBSettings(
+        ...     settings = PgJinjaSettings(
         ...         user="myuser",
         ...         password=SecretStr("mypass"),
         ...         host="localhost",
@@ -70,7 +70,7 @@ class PgJinjaAsync(PgJinja):
           available in templates containing comma-separated field names
     """
 
-    def __init__(self, db_settings: DBSettings):
+    def __init__(self, db_settings: PgJinjaSettings):
         """Initialize PgJinjaAsync with database settings and async connection
         pool.
 
@@ -86,11 +86,11 @@ class PgJinjaAsync(PgJinja):
                 location, and other connection options.
 
         Examples:
-            Basic instantiation with DBSettings:
+            Basic instantiation with PgJinjaSettings:
 
-            >>> from pgjinja import PgJinjaAsync, DBSettings
+            >>> from pgjinja import PgJinjaAsync, PgJinjaSettings
             >>> from pydantic import SecretStr
-            >>> settings = DBSettings(
+            >>> settings = PgJinjaSettings(
             ...     user="postgres",
             ...     password=SecretStr("mypassword"),
             ...     host="localhost",
@@ -104,7 +104,7 @@ class PgJinjaAsync(PgJinja):
             With custom template directory for async operations:
 
             >>> from pathlib import Path
-            >>> settings = DBSettings(
+            >>> settings = PgJinjaSettings(
             ...     user="postgres",
             ...     password=SecretStr("mypassword"),
             ...     host="localhost",
@@ -274,7 +274,7 @@ class PgJinjaAsync(PgJinja):
             ...     return users
 
         Notes:
-            - Template file paths are relative to DBSettings.template_dir
+            - Template file paths are relative to PgJinjaSettings.template_dir
             - Connection pool is opened automatically if not already open
             - Failed queries are retried up to 2 times by default
             - All operations are non-blocking and asyncio-compatible

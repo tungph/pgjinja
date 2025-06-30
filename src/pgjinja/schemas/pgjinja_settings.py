@@ -3,7 +3,7 @@ from pathlib import Path
 from pydantic import BaseModel, SecretStr
 
 
-class DBSettings(BaseModel):
+class PgJinjaSettings(BaseModel):
     """PostgreSQL database connection settings and configuration parameters.
 
     This Pydantic model encapsulates all settings required for establishing
@@ -30,7 +30,7 @@ class DBSettings(BaseModel):
 
         >>> from pydantic import SecretStr
         >>> from pathlib import Path
-        >>> settings = DBSettings(
+        >>> settings = PgJinjaSettings(
         ...     user="myuser",
         ...     password=SecretStr("mypass"),
         ...     host="localhost",
@@ -42,7 +42,7 @@ class DBSettings(BaseModel):
 
         With custom pooling settings:
 
-        >>> settings = DBSettings(
+        >>> settings = PgJinjaSettings(
         ...     user="myuser",
         ...     password=SecretStr("mypass"),
         ...     host="db.example.com",
@@ -132,7 +132,7 @@ class DBSettings(BaseModel):
                 ConnectionPool or AsyncConnectionPool.
 
         Examples:
-            >>> settings = DBSettings(
+            >>> settings = PgJinjaSettings(
             ...     user="myuser",
             ...     password=SecretStr("mypass"),
             ...     host="localhost",

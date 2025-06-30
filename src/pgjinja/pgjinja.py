@@ -6,7 +6,7 @@ from jinjasql import JinjaSql
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel
 
-from .schemas.db_settings import DBSettings
+from .schemas.pgjinja_settings import PgJinjaSettings
 from .shared.common import get_model_fields, read_template
 
 logger = logging.getLogger(__name__)
@@ -30,9 +30,9 @@ class PgJinja:
     Examples:
         Basic usage with raw queries:
 
-        >>> from pgjinja import PgJinja, DBSettings
+        >>> from pgjinja import PgJinja, PgJinjaSettings
         >>> from pydantic import SecretStr
-        >>> settings = DBSettings(
+        >>> settings = PgJinjaSettings(
         ...     user="myuser",
         ...     password=SecretStr("mypass"),
         ...     host="localhost",
@@ -59,7 +59,7 @@ class PgJinja:
           available in templates containing comma-separated field names
     """
 
-    def __init__(self, db_settings: DBSettings):
+    def __init__(self, db_settings: PgJinjaSettings):
         """Initialize PgJinja with database settings and connection pool.
 
         Creates a new PgJinja instance with the provided database configuration.
@@ -74,11 +74,11 @@ class PgJinja:
                 location, and other connection options.
 
         Examples:
-            Basic instantiation with DBSettings:
+            Basic instantiation with PgJinjaSettings:
 
-            >>> from pgjinja import PgJinja, DBSettings
+            >>> from pgjinja import PgJinja, PgJinjaSettings
             >>> from pydantic import SecretStr
-            >>> settings = DBSettings(
+            >>> settings = PgJinjaSettings(
             ...     user="postgres",
             ...     password=SecretStr("mypassword"),
             ...     host="localhost",
@@ -92,7 +92,7 @@ class PgJinja:
             With custom template directory:
 
             >>> from pathlib import Path
-            >>> settings = DBSettings(
+            >>> settings = PgJinjaSettings(
             ...     user="postgres",
             ...     password=SecretStr("mypassword"),
             ...     host="localhost",
@@ -224,7 +224,7 @@ class PgJinja:
             >>> users = client.query("users.sql", {"min_age": 18}, User)
 
         Notes:
-            - Template file paths are relative to DBSettings.template_dir
+            - Template file paths are relative to PgJinjaSettings.template_dir
             - Connection pool is opened automatically if not already open
             - Failed queries are retried up to 2 times by default
         """

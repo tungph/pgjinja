@@ -17,14 +17,14 @@ __version__ = "2.1.0"
 
 from .pgjinja import PgJinja
 from .pgjinja_async import PgJinjaAsync
-from .schemas.db_settings import DBSettings
+from .schemas.pgjinja_settings import PgJinjaSettings
 from .shared.common import get_model_fields, read_template
 
 # Export common classes and functions
 __all__ = [
     "PgJinja",
     "PgJinjaAsync",
-    "DBSettings",
+    "PgJinjaSettings",
     "read_template",
     "get_model_fields",
 ]

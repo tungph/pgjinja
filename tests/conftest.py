@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pydantic import BaseModel, SecretStr
 
-from pgjinja import DBSettings
+from pgjinja import PgJinjaSettings
 
 
 @pytest.fixture
@@ -33,8 +33,8 @@ def temp_sql_dir():
 
 @pytest.fixture
 def valid_db_settings(temp_sql_dir):
-    """Create valid DBSettings for testing."""
-    return DBSettings(
+    """Create valid PgJinjaSettings for testing."""
+    return PgJinjaSettings(
         user="testuser",
         password=SecretStr("testpass"),
         host="localhost",
