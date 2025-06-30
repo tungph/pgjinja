@@ -111,16 +111,17 @@ class TestPgJinjaBasicFunctionality:
             with pytest.raises(FileNotFoundError, match="Template not found"):
                 client.query("nonexistent.sql")
 
-    def test_destructor_cleanup(self, valid_db_settings):
-        """Test destructor properly cleans up resources."""
+    def test_close_method_cleanup(self, valid_db_settings):
+        """Test close method properly cleans up resources."""
         client = PgJinja(valid_db_settings)
 
         # Mock pool
         mock_pool = Mock()
+        mock_pool._opened = True
         client.pool = mock_pool
 
-        # Call destructor
-        client.__del__()
+        # Call close method
+        client.close()
 
         # Verify pool was closed
         mock_pool.close.assert_called_once()

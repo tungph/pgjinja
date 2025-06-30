@@ -1,11 +1,9 @@
-import tempfile
-from pathlib import Path
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import Mock
 
 import pytest
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
-from pgjinja import DBSettings, PgJinja, PgJinjaAsync
+from pgjinja import PgJinja
 
 
 @pytest.mark.integration

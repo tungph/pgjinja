@@ -32,23 +32,24 @@ class TestPgJinjaInitialization:
                 open=False
             )
 
-    def test_destructor_closes_pool(self, valid_db_settings):
-        """Test that destructor closes the pool if it exists."""
+    def test_close_method_closes_pool(self, valid_db_settings):
+        """Test that close method closes the pool if it exists."""
         client = PgJinja(valid_db_settings)
         mock_pool = Mock()
         client.pool = mock_pool
+        mock_pool._opened = True
 
-        client.__del__()
+        client.close()
 
         mock_pool.close.assert_called_once()
 
-    def test_destructor_handles_missing_pool(self, valid_db_settings):
-        """Test that destructor handles missing pool gracefully."""
+    def test_close_method_handles_missing_pool(self, valid_db_settings):
+        """Test that close method handles missing pool gracefully."""
         client = PgJinja(valid_db_settings)
         delattr(client, 'pool')
 
         # Should not raise an exception
-        client.__del__()
+        client.close()
 
 
 class TestPgJinjaConnectionPooling:
