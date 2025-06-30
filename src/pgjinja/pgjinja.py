@@ -119,7 +119,7 @@ class PgJinja:
         """Close the connection pool. """
         if hasattr(self, 'pool') and self.pool._opened:
             self.pool.close()
-            logger.debug("Closed async connection pool")
+            logger.debug("Closed connection pool")
 
     def _open_pool(self):
         # noinspection PyProtectedMember
