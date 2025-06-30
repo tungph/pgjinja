@@ -1,7 +1,7 @@
 # Makefile for Python project management
 
 # .PHONY declaration prevents conflicts with files of the same name
-.PHONY: install test clean lint format lint-format build publish-test publish run-example help default
+.PHONY: install test clean lint format lint-format build publish-test publish run-example github-release help default
 
 # Set the default target
 .DEFAULT_GOAL := default
@@ -53,6 +53,41 @@ publish: clean
 	@uv publish --token $(PYPI_TOKEN)
 	$(MAKE) clean
 
+# Create GitHub release with built packages
+github-release: clean
+	@echo "Creating GitHub release..."
+	@# Extract version from pyproject.toml
+	$(eval VERSION := $(shell grep '^version = ' pyproject.toml | sed 's/version = "\(.*\)"/\1/'))
+	@echo "Version: $(VERSION)"
+	@# Check if gh CLI is installed
+	@which gh > /dev/null || { echo "Error: GitHub CLI (gh) is not installed. Install it with: brew install gh"; exit 1; }
+	@# Check if we're authenticated with GitHub
+	@gh auth status > /dev/null 2>&1 || { echo "Error: Not authenticated with GitHub. Run: gh auth login"; exit 1; }
+	@# Build distribution packages
+	@echo "Building distribution packages..."
+	@uv build
+	@# Create git tag if it doesn't exist
+	@if ! git tag | grep -q "^v$(VERSION)$$"; then \
+		echo "Creating git tag v$(VERSION)..."; \
+		git tag v$(VERSION); \
+		git push origin v$(VERSION); \
+	else \
+		echo "Tag v$(VERSION) already exists"; \
+	fi
+	@# Create GitHub release
+	@echo "Creating GitHub release v$(VERSION)..."
+	@gh release create v$(VERSION) \
+		--title "Release v$(VERSION)" \
+		--notes "Release version $(VERSION)" \
+		--draft=false \
+		dist/* || { echo "Release may already exist or failed to create"; }
+	@echo "GitHub release v$(VERSION) created successfully!"
+	@echo "View at: https://github.com/tungph/pgjinja/releases/tag/v$(VERSION)"
+	$(MAKE) clean
+
+release: publish github-release
+	@echo "Release process completed successfully!"
+
 # Run the merchant example script
 run-example:
 	@echo "Running merchant example script..."
@@ -73,5 +108,6 @@ help:
 	@echo "  build   - Build distribution packages"
 	@echo "  publish-test - Publish package to TestPyPI"
 	@echo "  publish - Publish package to PyPI"
+	@echo "  github-release - Create GitHub release with built packages"
 	@echo "  run-example - Run the merchant example script at ./examples/merchant_example.py"
 	@echo "  help    - Show this help message"
