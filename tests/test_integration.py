@@ -1,6 +1,7 @@
 from unittest.mock import Mock
 
 import pytest
+from psycopg import OperationalError
 from pydantic import BaseModel
 
 from pgjinja import PgJinja
@@ -54,13 +55,14 @@ class TestPgJinjaIntegration:
 
         # Mock pool to raise connection error
         mock_pool = Mock()
-        mock_pool.connection.side_effect = Exception("Database unavailable")
+        mock_pool.connection.side_effect = OperationalError("Database unavailable")
         mock_pool.get_stats.return_value = {"mock": "stats"}
 
         client.pool = mock_pool
 
-        with pytest.raises(Exception, match="Database unavailable"):
+        with pytest.raises(Exception, match="retries exhausted") as exc_info:
             client.query("users.sql", {"user_id": 1})
+        assert "Database unavailable" in str(exc_info.value.__cause__)
 
     def test_multiple_template_files_different_operations(self, valid_db_settings):
         """Test using different template files for different operations."""

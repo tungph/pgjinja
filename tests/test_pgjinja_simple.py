@@ -1,6 +1,7 @@
 from unittest.mock import Mock, patch
 
 import pytest
+from psycopg import OperationalError
 from pydantic import BaseModel
 
 from pgjinja import PgJinja
@@ -89,10 +90,10 @@ class TestPgJinjaBasicFunctionality:
         # Mock stats for error logging
         mock_pool.get_stats.return_value = {"test": "stats"}
 
-        # Make execute fail twice, then succeed
+        # Make execute fail twice with retryable errors, then succeed
         mock_cursor.execute.side_effect = [
-            Exception("First failure"),
-            Exception("Second failure"),
+            OperationalError("First failure"),
+            OperationalError("Second failure"),
             None,  # Success on third try
         ]
         mock_cursor.description = None

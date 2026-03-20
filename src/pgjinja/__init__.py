@@ -2,9 +2,9 @@
 
 __version__ = "3.0.1"
 
+from .errors import PgJinjaError, PgJinjaQueryError
 from .pgjinja import PgJinja
 from .pgjinja_async import PgJinjaAsync
-from .errors import PgJinjaError, PgJinjaQueryError
 from .schemas.pgjinja_settings import PgJinjaSettings
 from .shared.common import get_model_fields, read_template
 
