@@ -1,6 +1,7 @@
 from unittest.mock import Mock, patch
 
 import pytest
+from psycopg import OperationalError
 from psycopg_pool import ConnectionPool
 
 from pgjinja import PgJinja
@@ -253,12 +254,12 @@ class TestPgJinjaRetryLogic:
         mock_connection.cursor.return_value.__exit__ = Mock(return_value=None)
         mock_pool.get_stats.return_value = {"mock": "stats"}
 
-        # Make cursor.execute raise an exception
-        mock_cursor.execute.side_effect = Exception("Connection error")
+        # Make cursor.execute raise a retryable exception
+        mock_cursor.execute.side_effect = OperationalError("Connection error")
 
         client.pool = mock_pool
 
-        with pytest.raises(Exception, match="Connection error"):
+        with pytest.raises(Exception, match="retries exhausted"):
             client._run("SELECT 1", max_retries=2)
 
         # Should have been called 2 times (initial + 1 retry)
@@ -278,8 +279,8 @@ class TestPgJinjaRetryLogic:
         mock_connection.cursor.return_value.__enter__ = Mock(return_value=mock_cursor)
         mock_connection.cursor.return_value.__exit__ = Mock(return_value=None)
 
-        # Fail once, then succeed
-        mock_cursor.execute.side_effect = [Exception("Temporary error"), None]
+        # Fail once with a retryable error, then succeed
+        mock_cursor.execute.side_effect = [OperationalError("Temporary error"), None]
         mock_cursor.description = None
         mock_cursor.rowcount = 1
 
@@ -339,8 +340,27 @@ class TestPgJinjaErrorHandling:
 
         client.pool = mock_pool
 
-        with pytest.raises(Exception, match="Database connection failed"):
+        with pytest.raises(Exception, match="non-retryable error"):
             client._run("SELECT 1", max_retries=1)
+
+    def test_error_logging_redacts_params(self, valid_db_settings, caplog):
+        """Test that query error logs redact param values."""
+        client = PgJinja(valid_db_settings)
+        mock_pool = Mock()
+        mock_pool.connection.side_effect = OperationalError("Connection error")
+        mock_pool.get_stats.return_value = {"mock": "stats"}
+        client.pool = mock_pool
+
+        with caplog.at_level("WARNING"):
+            with pytest.raises(Exception):
+                client._run(
+                    "SELECT 1 WHERE token = %s",
+                    params={"token": "very-secret-token"},
+                    max_retries=1,
+                )
+
+        assert "very-secret-token" not in caplog.text
+        assert "'token': '***'" in caplog.text
 
     def test_error_handling_invalid_max_retries(self, valid_db_settings):
         """Test that ValueError is raised for invalid retry counts."""

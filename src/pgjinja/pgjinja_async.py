@@ -3,9 +3,12 @@ from collections.abc import Sequence
 from typing import LiteralString
 
 from jinjasql import JinjaSql
+from psycopg import InterfaceError, OperationalError
 from psycopg_pool import AsyncConnectionPool
+from psycopg_pool.pool_async import PoolTimeout
 from pydantic import BaseModel
 
+from .errors import PgJinjaQueryError
 from .pgjinja import PgJinja
 from .schemas.pgjinja_settings import PgJinjaSettings
 from .shared.common import get_model_fields, read_template
@@ -64,18 +67,31 @@ class PgJinjaAsync(PgJinja):
                     return cursor.rowcount
             except Exception as e:
                 stats = self.pool.get_stats()
-                logger.exception(
-                    f"PgJinja Exception: {e}"
-                    f"\nQuery: {query}"
-                    f"\nParams: {params}"
-                    f"\nModel: {model}"
-                    f"\nPool Stats: {stats}"
+                retryable = isinstance(
+                    e,
+                    (
+                        OperationalError,
+                        InterfaceError,
+                        PoolTimeout,
+                        TimeoutError,
+                        ConnectionError,
+                    ),
+                )
+                logger.warning(
+                    "PgJinja async query failed (retryable=%s) query=%s params=%s model=%s pool_stats=%s",
+                    retryable,
+                    query,
+                    self._sanitize_params(params),
+                    model,
+                    stats,
                 )
 
                 attempts += 1
+                if not retryable:
+                    raise PgJinjaQueryError("Async query failed with non-retryable error") from e
                 if attempts >= max_retries:
-                    raise
-                logger.warning(f"Retrying query ({attempts}/{max_retries})...")
+                    raise PgJinjaQueryError("Async query failed after retries exhausted") from e
+                logger.warning("Retrying query (%s/%s)...", attempts, max_retries)
 
     async def close(self):
         if hasattr(self, "pool") and self.pool._opened:

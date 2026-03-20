@@ -3,9 +3,12 @@ from collections.abc import Sequence
 from typing import LiteralString
 
 from jinjasql import JinjaSql
+from psycopg import InterfaceError, OperationalError
 from psycopg_pool import ConnectionPool
+from psycopg_pool.pool import PoolTimeout
 from pydantic import BaseModel
 
+from .errors import PgJinjaQueryError
 from .schemas.pgjinja_settings import PgJinjaSettings
 from .shared.common import get_model_fields, read_template
 
@@ -14,6 +17,21 @@ logger = logging.getLogger(__name__)
 
 class PgJinja:
     """Execute Jinja2 SQL templates against PostgreSQL using a lazy connection pool."""
+
+    @staticmethod
+    def _sanitize_params(params: dict | Sequence) -> str:
+        if isinstance(params, dict):
+            return str({k: "***" for k in params})
+        if isinstance(params, Sequence) and not isinstance(params, (str, bytes, bytearray)):
+            return f"<sequence length={len(params)}>"
+        return "<redacted>"
+
+    @staticmethod
+    def _is_retryable_error(error: Exception) -> bool:
+        return isinstance(
+            error,
+            (OperationalError, InterfaceError, PoolTimeout, TimeoutError, ConnectionError),
+        )
 
     def __init__(self, db_settings: PgJinjaSettings):
         self.settings = db_settings
@@ -67,18 +85,22 @@ class PgJinja:
                     return cursor.rowcount
             except Exception as e:
                 stats = self.pool.get_stats()
-                logger.exception(
-                    f"PgJinja Exception: {e}"
-                    f"\nQuery: {query}"
-                    f"\nParams: {params}"
-                    f"\nModel: {model}"
-                    f"\nPool Stats: {stats}"
+                retryable = self._is_retryable_error(e)
+                logger.warning(
+                    "PgJinja query failed (retryable=%s) query=%s params=%s model=%s pool_stats=%s",
+                    retryable,
+                    query,
+                    self._sanitize_params(params),
+                    model,
+                    stats,
                 )
 
                 attempts += 1
+                if not retryable:
+                    raise PgJinjaQueryError("Query failed with non-retryable error") from e
                 if attempts >= max_retries:
-                    raise
-                logger.warning(f"Retrying query ({attempts}/{max_retries})...")
+                    raise PgJinjaQueryError("Query failed after retries exhausted") from e
+                logger.warning("Retrying query (%s/%s)...", attempts, max_retries)
 
     def query(
         self, template: str, params: dict | None = None, model: type | None = None
