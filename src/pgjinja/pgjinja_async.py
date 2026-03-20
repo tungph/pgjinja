@@ -78,13 +78,13 @@ class PgJinjaAsync(PgJinja):
                 logger.warning(f"Retrying query ({attempts}/{max_retries})...")
 
     async def close(self):
-        if hasattr(self, 'pool') and self.pool._opened:
+        if hasattr(self, "pool") and self.pool._opened:
             await self.pool.close()
             logger.debug("Closed async connection pool")
 
     def __del__(self):
         """Warn when the async pool is still open during object finalization."""
-        if hasattr(self, 'pool') and self.pool._opened:
+        if hasattr(self, "pool") and self.pool._opened:
             logger.warning(
                 "PgJinjaAsync pool was not closed properly. "
                 "Please use 'await client.close()' to properly release resources."

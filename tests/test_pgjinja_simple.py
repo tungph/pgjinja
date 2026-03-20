@@ -14,7 +14,7 @@ class TestPgJinjaBasicFunctionality:
         client = PgJinja(valid_db_settings)
 
         assert client.settings == valid_db_settings
-        assert hasattr(client, 'pool')
+        assert hasattr(client, "pool")
 
     def test_pool_opening_mechanism(self, valid_db_settings):
         """Test pool opening mechanism."""
@@ -31,6 +31,7 @@ class TestPgJinjaBasicFunctionality:
 
     def test_model_fields_integration(self, valid_db_settings):
         """Test model fields integration with parameters."""
+
         class TestModel(BaseModel):
             id: int
             name: str
@@ -39,17 +40,23 @@ class TestPgJinjaBasicFunctionality:
         client = PgJinja(valid_db_settings)
 
         # Mock _run method to capture parameters
-        with patch.object(client, '_run') as mock_run:
+        with patch.object(client, "_run") as mock_run:
             mock_run.return_value = []
 
             # Mock template reading and JinjaSQL
-            with patch('pgjinja.pgjinja.read_template') as mock_read_template, \
-                 patch('pgjinja.pgjinja.JinjaSql') as mock_jinja_sql:
-
-                mock_read_template.return_value = "SELECT {{ _model_fields_ }} FROM users"
+            with (
+                patch("pgjinja.pgjinja.read_template") as mock_read_template,
+                patch("pgjinja.pgjinja.JinjaSql") as mock_jinja_sql,
+            ):
+                mock_read_template.return_value = (
+                    "SELECT {{ _model_fields_ }} FROM users"
+                )
                 mock_jinja = Mock()
                 mock_jinja_sql.return_value = mock_jinja
-                mock_jinja.prepare_query.return_value = ("SELECT id, name, email FROM users", ())
+                mock_jinja.prepare_query.return_value = (
+                    "SELECT id, name, email FROM users",
+                    (),
+                )
 
                 # Execute query
                 client.query("test.sql", {"param": "value"}, TestModel)
@@ -63,7 +70,6 @@ class TestPgJinjaBasicFunctionality:
                 assert "_model_fields_" in params
                 assert params["_model_fields_"] == "id, name, email"
                 assert params["param"] == "value"
-
 
     def test_retry_logic_basic(self, valid_db_settings):
         """Test basic retry logic functionality."""
@@ -87,7 +93,7 @@ class TestPgJinjaBasicFunctionality:
         mock_cursor.execute.side_effect = [
             Exception("First failure"),
             Exception("Second failure"),
-            None  # Success on third try
+            None,  # Success on third try
         ]
         mock_cursor.description = None
         mock_cursor.rowcount = 1
@@ -105,7 +111,7 @@ class TestPgJinjaBasicFunctionality:
         client = PgJinja(valid_db_settings)
 
         # Test file not found error
-        with patch('pgjinja.pgjinja.read_template') as mock_read_template:
+        with patch("pgjinja.pgjinja.read_template") as mock_read_template:
             mock_read_template.side_effect = FileNotFoundError("Template not found")
 
             with pytest.raises(FileNotFoundError, match="Template not found"):
@@ -128,6 +134,7 @@ class TestPgJinjaBasicFunctionality:
 
     def test_query_result_mapping_basic(self, valid_db_settings):
         """Test basic query result mapping to models."""
+
         class User(BaseModel):
             id: int
             name: str
@@ -136,16 +143,17 @@ class TestPgJinjaBasicFunctionality:
         client = PgJinja(valid_db_settings)
 
         # Mock the execution pipeline
-        with patch.object(client, '_run') as mock_run:
+        with patch.object(client, "_run") as mock_run:
             # Simulate database results
             mock_run.return_value = [
                 User(id=1, name="John", email="john@example.com"),
-                User(id=2, name="Jane", email="jane@example.com")
+                User(id=2, name="Jane", email="jane@example.com"),
             ]
 
-            with patch('pgjinja.pgjinja.read_template') as mock_read_template, \
-                 patch('pgjinja.pgjinja.JinjaSql') as mock_jinja_sql:
-
+            with (
+                patch("pgjinja.pgjinja.read_template") as mock_read_template,
+                patch("pgjinja.pgjinja.JinjaSql") as mock_jinja_sql,
+            ):
                 mock_read_template.return_value = "SELECT * FROM users"
                 mock_jinja = Mock()
                 mock_jinja_sql.return_value = mock_jinja

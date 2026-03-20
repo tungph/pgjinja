@@ -9,10 +9,7 @@ from pgjinja.schemas.pgjinja_settings import PgJinjaSettings
 class TestPgJinjaSettings:
     def test_configuration_validation_with_defaults(self):
         """Test that PgJinjaSettings initializes with valid defaults."""
-        settings = PgJinjaSettings(
-            user="testuser",
-            password=SecretStr("testpass")
-        )
+        settings = PgJinjaSettings(user="testuser", password=SecretStr("testpass"))
 
         assert settings.user == "testuser"
         assert settings.password.get_secret_value() == "testpass"
@@ -36,7 +33,7 @@ class TestPgJinjaSettings:
             template_dir=custom_template_dir,
             min_size=10,
             max_size=50,
-            application_name="my-app"
+            application_name="my-app",
         )
 
         assert settings.user == "admin"
@@ -52,10 +49,7 @@ class TestPgJinjaSettings:
     def test_secure_password_handling(self):
         """Test that password is securely handled using SecretStr."""
         password = "supersecret"
-        settings = PgJinjaSettings(
-            user="testuser",
-            password=SecretStr(password)
-        )
+        settings = PgJinjaSettings(user="testuser", password=SecretStr(password))
 
         # Password should be stored as SecretStr
         assert isinstance(settings.password, SecretStr)
@@ -72,7 +66,7 @@ class TestPgJinjaSettings:
             password=SecretStr("supersecret"),
             host="db.example.com",
             port=5433,
-            dbname="testdb"
+            dbname="testdb",
         )
 
         str_repr = str(settings)
@@ -96,7 +90,7 @@ class TestPgJinjaSettings:
             host="localhost",
             port=5432,
             dbname="testdb",
-            application_name="test-app"
+            application_name="test-app",
         )
 
         coninfo = settings.coninfo
@@ -113,8 +107,7 @@ class TestPgJinjaSettings:
         """Test that coninfo properly handles special characters in password."""
         special_password = "pass@word!#$%"
         settings = PgJinjaSettings(
-            user="testuser",
-            password=SecretStr(special_password)
+            user="testuser", password=SecretStr(special_password)
         )
 
         coninfo = settings.coninfo
@@ -144,38 +137,28 @@ class TestPgJinjaSettings:
         """Test that port validation works correctly."""
         # Valid port
         settings = PgJinjaSettings(
-            user="testuser",
-            password=SecretStr("testpass"),
-            port=5432
+            user="testuser", password=SecretStr("testpass"), port=5432
         )
         assert settings.port == 5432
 
         # Invalid port type should raise validation error
         with pytest.raises(ValidationError):
             PgJinjaSettings(
-                user="testuser",
-                password=SecretStr("testpass"),
-                port="invalid"
+                user="testuser", password=SecretStr("testpass"), port="invalid"
             )
 
     def test_pool_size_validation(self):
         """Test that pool size validation works correctly."""
         # Valid pool sizes
         settings = PgJinjaSettings(
-            user="testuser",
-            password=SecretStr("testpass"),
-            min_size=1,
-            max_size=10
+            user="testuser", password=SecretStr("testpass"), min_size=1, max_size=10
         )
         assert settings.min_size == 1
         assert settings.max_size == 10
 
         # None max_size should be allowed
         settings = PgJinjaSettings(
-            user="testuser",
-            password=SecretStr("testpass"),
-            min_size=2,
-            max_size=None
+            user="testuser", password=SecretStr("testpass"), min_size=2, max_size=None
         )
         assert settings.min_size == 2
         assert settings.max_size is None
@@ -186,7 +169,7 @@ class TestPgJinjaSettings:
         settings = PgJinjaSettings(
             user="testuser",
             password=SecretStr("testpass"),
-            template_dir="/tmp/templates"
+            template_dir="/tmp/templates",
         )
         assert isinstance(settings.template_dir, Path)
         assert str(settings.template_dir) == "/tmp/templates"
@@ -194,8 +177,6 @@ class TestPgJinjaSettings:
         # Path object
         path_obj = Path("/custom/path")
         settings = PgJinjaSettings(
-            user="testuser",
-            password=SecretStr("testpass"),
-            template_dir=path_obj
+            user="testuser", password=SecretStr("testpass"), template_dir=path_obj
         )
         assert settings.template_dir == path_obj

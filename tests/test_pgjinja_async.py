@@ -17,8 +17,6 @@ class TestPgJinjaAsyncInitialization:
         assert client.pool.max_size == valid_db_settings.max_size
         assert client.pool.min_size == valid_db_settings.min_size
 
-
-
     def test_async_inheritance_from_pgjinja(self, valid_db_settings):
         """Test that PgJinjaAsync properly inherits from PgJinja."""
         from pgjinja import PgJinja
@@ -26,8 +24,8 @@ class TestPgJinjaAsyncInitialization:
         client = PgJinjaAsync(valid_db_settings)
 
         assert isinstance(client, PgJinja)
-        assert hasattr(client, 'settings')
-        assert hasattr(client, 'pool')
+        assert hasattr(client, "settings")
+        assert hasattr(client, "pool")
 
 
 class TestPgJinjaAsyncConnectionPooling:
@@ -60,14 +58,12 @@ class TestPgJinjaAsyncConnectionPooling:
         mock_pool.open.assert_not_called()
 
 
-
-
-
-
 class TestPgJinjaAsyncErrorHandling:
     @pytest.mark.asyncio
-    @patch('pgjinja.pgjinja_async.read_template')
-    async def test_async_error_handling_file_not_found(self, mock_read_template, valid_db_settings):
+    @patch("pgjinja.pgjinja_async.read_template")
+    async def test_async_error_handling_file_not_found(
+        self, mock_read_template, valid_db_settings
+    ):
         """Test that async FileNotFoundError is properly raised for missing templates."""
         mock_read_template.side_effect = FileNotFoundError("Template not found")
 

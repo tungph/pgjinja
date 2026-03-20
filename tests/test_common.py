@@ -125,6 +125,7 @@ class TestGetModelFields:
 
     def test_model_field_extraction_field_order(self):
         """Test that get_model_fields preserves field order."""
+
         class OrderedModel(BaseModel):
             first_field: str
             second_field: int
@@ -136,6 +137,7 @@ class TestGetModelFields:
 
     def test_model_field_extraction_mixed_aliases(self):
         """Test that get_model_fields handles mixed aliases and regular fields."""
+
         class MixedModel(BaseModel):
             id: int
             user_name: str = Field(validation_alias="name")
@@ -148,6 +150,7 @@ class TestGetModelFields:
 
     def test_model_field_extraction_non_basemodel_error(self):
         """Test that get_model_fields raises TypeError for non-BaseModel classes."""
+
         class NotABaseModel:
             id: int
             name: str
@@ -157,6 +160,7 @@ class TestGetModelFields:
 
     def test_model_field_extraction_empty_model(self):
         """Test that get_model_fields handles models with no fields."""
+
         class EmptyModel(BaseModel):
             pass
 
@@ -166,6 +170,7 @@ class TestGetModelFields:
 
     def test_model_field_extraction_single_field(self):
         """Test that get_model_fields handles models with single field."""
+
         class SingleFieldModel(BaseModel):
             single_field: str
 
@@ -175,6 +180,7 @@ class TestGetModelFields:
 
     def test_model_field_extraction_complex_aliases(self):
         """Test that get_model_fields handles various alias types."""
+
         class ComplexAliasModel(BaseModel):
             field1: str = Field(validation_alias="column_one")
             field2: int = Field(validation_alias="col_2")
@@ -198,6 +204,7 @@ class TestGetModelFields:
 
     def test_model_field_extraction_inheritance(self):
         """Test that get_model_fields works with model inheritance."""
+
         class BaseUserModel(BaseModel):
             id: int
             name: str

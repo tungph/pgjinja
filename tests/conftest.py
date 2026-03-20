@@ -42,13 +42,14 @@ def valid_db_settings(temp_sql_dir):
         template_dir=temp_sql_dir,
         min_size=1,
         max_size=5,
-        application_name="test-app"
+        application_name="test-app",
     )
 
 
 @pytest.fixture
 def sample_user_model():
     """Sample User model for testing."""
+
     class User(BaseModel):
         id: int
         name: str

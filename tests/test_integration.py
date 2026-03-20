@@ -10,8 +10,9 @@ from pgjinja import PgJinja
 class TestPgJinjaIntegration:
     """Integration tests for PgJinja with real template files and model mapping."""
 
-    def test_full_workflow_with_model_fields(self, valid_db_settings, sample_query_results,
-                                           sample_cursor_description):
+    def test_full_workflow_with_model_fields(
+        self, valid_db_settings, sample_query_results, sample_cursor_description
+    ):
         """Test complete workflow from template to model mapping."""
 
         # Define test model
@@ -46,7 +47,6 @@ class TestPgJinjaIntegration:
         assert result[0].id == 1
         assert result[0].name == "John Doe"
         assert result[0].email == "john@example.com"
-
 
     def test_error_propagation_through_stack(self, valid_db_settings):
         """Test that errors propagate correctly through the entire stack."""
@@ -90,9 +90,11 @@ class TestPgJinjaIntegration:
 
         # Test SELECT operation
         select_cursor = mock_cursor_factory()
-        select_cursor.description = [("id", None, None, None, None, None, None),
-                                    ("name", None, None, None, None, None, None),
-                                    ("email", None, None, None, None, None, None)]
+        select_cursor.description = [
+            ("id", None, None, None, None, None, None),
+            ("name", None, None, None, None, None, None),
+            ("email", None, None, None, None, None, None),
+        ]
         select_cursor.fetchall.return_value = [(1, "John", "john@example.com")]
         mock_connection.cursor.return_value = select_cursor
 
@@ -106,5 +108,7 @@ class TestPgJinjaIntegration:
         insert_cursor.rowcount = 1
         mock_connection.cursor.return_value = insert_cursor
 
-        result = client.query("insert_user.sql", {"name": "Jane", "email": "jane@example.com"})
+        result = client.query(
+            "insert_user.sql", {"name": "Jane", "email": "jane@example.com"}
+        )
         assert result == 1

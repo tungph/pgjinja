@@ -26,7 +26,7 @@ class PgJinja:
         )
 
     def close(self):
-        if hasattr(self, 'pool') and self.pool._opened:
+        if hasattr(self, "pool") and self.pool._opened:
             self.pool.close()
             logger.debug("Closed connection pool")
 

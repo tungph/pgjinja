@@ -5,6 +5,7 @@ from pydantic import BaseModel, SecretStr
 
 class PgJinjaSettings(BaseModel):
     """Settings for PostgreSQL connectivity, pooling, and SQL template lookup."""
+
     host: str = "localhost"
     port: int = 5432
     dbname: str = "public"

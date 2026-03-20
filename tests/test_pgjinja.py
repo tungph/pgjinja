@@ -19,7 +19,7 @@ class TestPgJinjaInitialization:
 
     def test_initialization_pool_not_opened(self, valid_db_settings):
         """Test that connection pool is not opened during initialization."""
-        with patch('pgjinja.pgjinja.ConnectionPool') as mock_pool_class:
+        with patch("pgjinja.pgjinja.ConnectionPool") as mock_pool_class:
             mock_pool = Mock()
             mock_pool_class.return_value = mock_pool
 
@@ -29,7 +29,7 @@ class TestPgJinjaInitialization:
                 conninfo=valid_db_settings.coninfo,
                 max_size=valid_db_settings.max_size,
                 min_size=valid_db_settings.min_size,
-                open=False
+                open=False,
             )
 
     def test_close_method_closes_pool(self, valid_db_settings):
@@ -46,7 +46,7 @@ class TestPgJinjaInitialization:
     def test_close_method_handles_missing_pool(self, valid_db_settings):
         """Test that close method handles missing pool gracefully."""
         client = PgJinja(valid_db_settings)
-        delattr(client, 'pool')
+        delattr(client, "pool")
 
         # Should not raise an exception
         client.close()
@@ -81,17 +81,25 @@ class TestPgJinjaConnectionPooling:
 
 
 class TestPgJinjaQueryExecution:
-    @patch('pgjinja.pgjinja.read_template')
-    @patch('jinjasql.JinjaSql')
-    def test_query_execution_without_model(self, mock_jinja_sql, mock_read_template,
-                                         valid_db_settings, sample_query_results,
-                                         sample_cursor_description):
+    @patch("pgjinja.pgjinja.read_template")
+    @patch("jinjasql.JinjaSql")
+    def test_query_execution_without_model(
+        self,
+        mock_jinja_sql,
+        mock_read_template,
+        valid_db_settings,
+        sample_query_results,
+        sample_cursor_description,
+    ):
         """Test executing a query without model mapping."""
         # Setup mocks
         mock_read_template.return_value = "SELECT * FROM users WHERE id = {{ user_id }}"
         mock_jinja = Mock()
         mock_jinja_sql.return_value = mock_jinja
-        mock_jinja.prepare_query.return_value = ("SELECT * FROM users WHERE id = %s", [1])
+        mock_jinja.prepare_query.return_value = (
+            "SELECT * FROM users WHERE id = %s",
+            [1],
+        )
 
         client = PgJinja(valid_db_settings)
 
@@ -114,19 +122,32 @@ class TestPgJinjaQueryExecution:
 
         assert result == sample_query_results
         # JinjaSQL returns tuple for parameters, not list
-        mock_cursor.execute.assert_called_once_with("SELECT * FROM users WHERE id = %s", (1,))
+        mock_cursor.execute.assert_called_once_with(
+            "SELECT * FROM users WHERE id = %s", (1,)
+        )
 
-    @patch('pgjinja.pgjinja.read_template')
-    @patch('jinjasql.JinjaSql')
-    def test_query_execution_with_model(self, mock_jinja_sql, mock_read_template,
-                                      valid_db_settings, sample_query_results,
-                                      sample_cursor_description, sample_user_model):
+    @patch("pgjinja.pgjinja.read_template")
+    @patch("jinjasql.JinjaSql")
+    def test_query_execution_with_model(
+        self,
+        mock_jinja_sql,
+        mock_read_template,
+        valid_db_settings,
+        sample_query_results,
+        sample_cursor_description,
+        sample_user_model,
+    ):
         """Test executing a query with model mapping."""
         # Setup mocks
-        mock_read_template.return_value = "SELECT {{ _model_fields_ }} FROM users WHERE id = {{ user_id }}"
+        mock_read_template.return_value = (
+            "SELECT {{ _model_fields_ }} FROM users WHERE id = {{ user_id }}"
+        )
         mock_jinja = Mock()
         mock_jinja_sql.return_value = mock_jinja
-        mock_jinja.prepare_query.return_value = ("SELECT id, name, email FROM users WHERE id = %s", [1])
+        mock_jinja.prepare_query.return_value = (
+            "SELECT id, name, email FROM users WHERE id = %s",
+            [1],
+        )
 
         client = PgJinja(valid_db_settings)
 
@@ -153,16 +174,22 @@ class TestPgJinjaQueryExecution:
         assert result[0].name == "John Doe"
         assert result[0].email == "john@example.com"
 
-    @patch('pgjinja.pgjinja.read_template')
-    @patch('jinjasql.JinjaSql')
-    def test_query_execution_insert_update_delete(self, mock_jinja_sql, mock_read_template,
-                                                 valid_db_settings):
+    @patch("pgjinja.pgjinja.read_template")
+    @patch("jinjasql.JinjaSql")
+    def test_query_execution_insert_update_delete(
+        self, mock_jinja_sql, mock_read_template, valid_db_settings
+    ):
         """Test executing INSERT/UPDATE/DELETE queries that return row count."""
         # Setup mocks
-        mock_read_template.return_value = "INSERT INTO users (name, email) VALUES ({{ name }}, {{ email }})"
+        mock_read_template.return_value = (
+            "INSERT INTO users (name, email) VALUES ({{ name }}, {{ email }})"
+        )
         mock_jinja = Mock()
         mock_jinja_sql.return_value = mock_jinja
-        mock_jinja.prepare_query.return_value = ("INSERT INTO users (name, email) VALUES (%s, %s)", ["John", "john@example.com"])
+        mock_jinja.prepare_query.return_value = (
+            "INSERT INTO users (name, email) VALUES (%s, %s)",
+            ["John", "john@example.com"],
+        )
 
         client = PgJinja(valid_db_settings)
 
@@ -181,11 +208,12 @@ class TestPgJinjaQueryExecution:
 
         client.pool = mock_pool
 
-        result = client.query("insert_user.sql", {"name": "John", "email": "john@example.com"})
+        result = client.query(
+            "insert_user.sql", {"name": "John", "email": "john@example.com"}
+        )
 
         assert result == 1
         mock_cursor.execute.assert_called_once()
-
 
     # def test_query_adds_model_fields_to_params(self, valid_db_settings, sample_user_model):
     #     """Test that query adds _model_fields_ to params when model is provided."""
@@ -264,7 +292,7 @@ class TestPgJinjaRetryLogic:
 
 
 class TestPgJinjaErrorHandling:
-    @patch('pgjinja.pgjinja.read_template')
+    @patch("pgjinja.pgjinja.read_template")
     def test_error_handling_file_not_found(self, mock_read_template, valid_db_settings):
         """Test that FileNotFoundError is properly raised for missing templates."""
         mock_read_template.side_effect = FileNotFoundError("Template not found")
