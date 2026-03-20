@@ -134,6 +134,9 @@ class PgJinja:
         model: type | None = None,
         max_retries: int = 2,
     ):
+        if max_retries < 1:
+            raise ValueError("max_retries must be at least 1")
+
         self._open_pool()
         attempts = 0
         while attempts < max_retries:
@@ -231,7 +234,11 @@ class PgJinja:
         if params is None:
             params = dict()
 
-        if isinstance(model, type) and issubclass(model, BaseModel):
+        if model is not None:
+            if not (isinstance(model, type) and issubclass(model, BaseModel)):
+                raise TypeError(
+                    "model must be a subclass of pydantic.BaseModel or None"
+                )
             params |= dict(_model_fields_=get_model_fields(model))
 
         statement = read_template(self.settings.template_dir / template)

@@ -29,7 +29,7 @@ The pgjinja library provides the following key classes and functions:
 
 - [`PgJinja`](src/pgjinja/pgjinja.py#L15)
 - [`PgJinjaAsync`](src/pgjinja/pgjinja_async.py#L16)
-- [`DBSettings`](src/pgjinja/schemas/db_settings.py#L6)
+- [`PgJinjaSettings`](src/pgjinja/schemas/pgjinja_settings.py#L8)
 
 Each link will take you to the definition and comprehensive docstring for the respective class or function.
 
@@ -41,10 +41,10 @@ Each link will take you to the definition and comprehensive docstring for the re
 # Basic imports and setup
 from pathlib import Path
 from pydantic import BaseModel, SecretStr
-from pgjinja import PgJinja, PgJinjaAsync, DBSettings
+from pgjinja import PgJinja, PgJinjaAsync, PgJinjaSettings
 
-# Construct DBSettings explicitly
-settings = DBSettings(
+# Construct PgJinjaSettings explicitly
+settings = PgJinjaSettings(
     user="myuser",
     password=SecretStr("mypass"),
     host="localhost",
@@ -90,7 +90,7 @@ from functools import cache
 from pathlib import Path
 from pydantic import BaseModel, SecretStr
 
-from pgjinja import PgJinjaAsync, DBSettings
+from pgjinja import PgJinjaAsync, PgJinjaSettings
 
 class Merchant(BaseModel):
     id: int
@@ -99,7 +99,7 @@ class Merchant(BaseModel):
 # Create a PostgreSQL connection
 @cache
 def get_postgres():
-    settings = DBSettings(
+    settings = PgJinjaSettings(
         user="user",
         password=SecretStr("password"),
         host="dev.postgres",
@@ -207,7 +207,7 @@ print(f"Available connections: {stats.pool_available}")
 print(f"Active connections: {stats.pool_max_size - stats.pool_available}")
 
 # Configure pool sizing for different workloads
-settings = DBSettings(
+settings = PgJinjaSettings(
     user="myuser",
     password=SecretStr("mypass"),
     host="localhost",
@@ -249,7 +249,6 @@ The `PgJinja` class accepts the following configuration parameters:
 | port               | Database port                              | 5432              |
 | dbname             | Database name                              | public            |
 | template_dir       | Directory containing SQL templates         | Current directory |
-| template_extension | File extension to append to template names | Empty string      |
 
 ## Asynchronous Execution and Connection Pooling
 
@@ -292,8 +291,7 @@ operations should not block the event loop while waiting for results.
 
 3. Install development dependencies:
    ```bash
-   uv pip install pytest pytest-asyncio pytest-cov
-   pip install -e .
+   uv sync --group dev
    ```
 
 ### Running Tests
@@ -306,8 +304,7 @@ make test
 
 This will:
 
-- Set up a virtual environment
-- Install necessary test dependencies
+- Install project and development dependencies
 - Run the tests with code coverage reporting
 
 ## License

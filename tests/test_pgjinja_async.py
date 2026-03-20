@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from psycopg_pool import AsyncConnectionPool
@@ -99,17 +99,15 @@ class TestPgJinjaAsyncErrorHandling:
         class NotABaseModel:
             pass
 
-        with patch.object(client, '_run') as mock_run:
-            mock_run.return_value = []
+        with pytest.raises(
+            TypeError, match="model must be a subclass of pydantic.BaseModel or None"
+        ):
+            await client.query("users.sql", {}, NotABaseModel)
 
-            with patch('pgjinja.pgjinja_async.read_template') as mock_read_template, \
-                 patch('jinjasql.JinjaSql') as mock_jinja_sql:
+    @pytest.mark.asyncio
+    async def test_async_error_handling_invalid_max_retries(self, valid_db_settings):
+        """Test that ValueError is raised for invalid async retry counts."""
+        client = PgJinjaAsync(valid_db_settings)
 
-                mock_read_template.return_value = "SELECT * FROM users"
-                mock_jinja = Mock()
-                mock_jinja_sql.return_value = mock_jinja
-                mock_jinja.prepare_query.return_value = ("SELECT * FROM users", [])
-
-                # Should not raise error because we don't call get_model_fields for non-BaseModel
-                result = await client.query("users.sql", {}, NotABaseModel)
-                assert result == []
+        with pytest.raises(ValueError, match="max_retries must be at least 1"):
+            await client._run("SELECT 1", max_retries=0)

@@ -1,6 +1,5 @@
 import tempfile
 from pathlib import Path
-from unittest.mock import AsyncMock, Mock
 
 import pytest
 from pydantic import BaseModel, SecretStr
@@ -45,52 +44,6 @@ def valid_db_settings(temp_sql_dir):
         max_size=5,
         application_name="test-app"
     )
-
-
-@pytest.fixture
-def mock_connection():
-    """Mock database connection with cursor."""
-    mock_conn = Mock()
-    mock_cursor = Mock()
-
-    # Setup cursor context manager
-    mock_conn.cursor.return_value.__enter__ = Mock(return_value=mock_cursor)
-    mock_conn.cursor.return_value.__exit__ = Mock(return_value=None)
-
-    # Setup connection context manager
-    mock_conn.__enter__ = Mock(return_value=mock_conn)
-    mock_conn.__exit__ = Mock(return_value=None)
-
-    return mock_conn, mock_cursor
-
-
-@pytest.fixture
-def mock_async_connection():
-    """Mock async database connection with cursor."""
-    mock_cursor = AsyncMock()
-    mock_conn = AsyncMock()
-
-    # Create async context manager for cursor
-    async def cursor_context():
-        class AsyncCursorContext:
-            async def __aenter__(self):
-                return mock_cursor
-            async def __aexit__(self, exc_type, exc_val, exc_tb):
-                return None
-        return AsyncCursorContext()
-
-    # Create async context manager for connection
-    async def connection_context():
-        class AsyncConnContext:
-            async def __aenter__(self):
-                return mock_conn
-            async def __aexit__(self, exc_type, exc_val, exc_tb):
-                return None
-        return AsyncConnContext()
-
-    mock_conn.cursor = cursor_context
-
-    return mock_conn, mock_cursor
 
 
 @pytest.fixture

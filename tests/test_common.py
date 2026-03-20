@@ -2,7 +2,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel, Field
+from pydantic import AliasPath, BaseModel, Field
 
 from pgjinja.shared.common import get_model_fields, read_template
 
@@ -75,7 +75,7 @@ class TestReadTemplate:
         with tempfile.TemporaryDirectory() as tmpdir:
             template_path = Path(tmpdir) / "complex.sql"
             template_content = """
-            SELECT 
+            SELECT
                 u.id,
                 u.name,
                 u.email,
@@ -184,6 +184,17 @@ class TestGetModelFields:
         result = get_model_fields(ComplexAliasModel)
 
         assert result == "column_one, col_2, field3, special.column"
+
+    def test_model_field_extraction_with_aliaspath_fallback(self):
+        """Test that non-string aliases fall back to field names."""
+
+        class AliasPathModel(BaseModel):
+            user_id: int = Field(validation_alias=AliasPath("user", "id"))
+            name: str
+
+        result = get_model_fields(AliasPathModel)
+
+        assert result == "user_id, name"
 
     def test_model_field_extraction_inheritance(self):
         """Test that get_model_fields works with model inheritance."""

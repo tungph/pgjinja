@@ -107,8 +107,6 @@ def get_model_fields(model: type(BaseModel)) -> str:
 
     fields = []
     for name, field_info in model.model_fields.items():
-        if alias := field_info.validation_alias:
-            fields.append(alias)
-        else:
-            fields.append(name)
+        alias = field_info.validation_alias
+        fields.append(alias if isinstance(alias, str) else name)
     return ", ".join(fields)

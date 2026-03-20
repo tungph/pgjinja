@@ -1,30 +1,21 @@
 # Makefile for Python project management
 
 # .PHONY declaration prevents conflicts with files of the same name
-.PHONY: install test clean lint format lint-format build publish-test publish run-example github-release help default
+.PHONY: install test clean lint format lint-format build publish-test publish run-example github-release help default release
 
-# Set the default target
 .DEFAULT_GOAL := default
-# Default target - runs clean, install, format, lint, test in sequence
+# Default target - runs clean, install, lint, test in sequence
 default: clean install lint test
-	@echo "Default sequence completed: clean, install, format, lint, test"
+	@echo "Default sequence completed: clean, install, lint, test"
 
-# Install dependencies from requirements.txt if it exists
+# Install project dependencies
 install:
 	uv sync
 
-# Run tests using pytest with proper path setup
+# Run tests
 test:
-	@echo "Setting up and activating virtual environment..."
-	@. .venv/bin/activate && \
-		uv pip install pytest pytest-asyncio pytest-cov && \
-		uv pip install -e . && \
-		cd src && \
-		PYTHONPATH=. pytest ../tests/ -v \
-			--cov=pgjinja \
-			--cov-report=term-missing \
-			--asyncio-mode=strict \
-			|| { echo "Tests failed!"; exit 1; }
+	uv sync --group dev
+	uv run pytest
 
 # Clean up compiled Python files and cache directories
 clean:
@@ -41,11 +32,23 @@ lint:
 	ruff check --fix .
 	ruff format .
 
+# Format only
+format:
+	ruff format .
+
 # Run both linting and formatting
-lint-format: lint format
+lint-format: lint
 	@echo "Linting and formatting completed!"
 
 # Build distribution packages
+build: clean
+	@echo "Building distribution packages..."
+	@uv build
+
+publish-test: build
+	@echo "Publishing to TestPyPI..."
+	@uv publish --repository testpypi --token $(TEST_PYPI_TOKEN)
+
 publish: clean
 	@echo "Building distribution packages..."
 	@uv build
@@ -91,15 +94,15 @@ release: publish github-release
 # Run the merchant example script
 run-example:
 	@echo "Running merchant example script..."
-	@. .venv/bin/activate && \
-		cd examples && PYTHONPATH=.. python merchant_example.py
-	@curl -X POST -H 'Content-type: application/json' --data '{"text":"[pgjinja] EXECUTION DONE!"}' https://hooks.slack.com/services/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
-
+	@uv run python examples/merchant_example.py
+	@if [ -n "$$SLACK_WEBHOOK_URL" ]; then \
+		curl -X POST -H 'Content-type: application/json' --data '{"text":"[pgjinja] EXECUTION DONE!"}' "$$SLACK_WEBHOOK_URL"; \
+	fi
 
 # Show help information
 help:
 	@echo "Available targets:"
-	@echo "  install - Install Python dependencies from requirements.txt using uv"
+	@echo "  install - Install Python dependencies using uv"
 	@echo "  test    - Run tests"
 	@echo "  clean   - Clean up Python cache files"
 	@echo "  lint    - Run code linting with ruff"

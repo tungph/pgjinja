@@ -7,4 +7,4 @@ include CHANGELOG.md
 include examples/*.py
 
 # Include type information
-include py.typed
+include src/pgjinja/py.typed

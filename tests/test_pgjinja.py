@@ -23,7 +23,7 @@ class TestPgJinjaInitialization:
             mock_pool = Mock()
             mock_pool_class.return_value = mock_pool
 
-            client = PgJinja(valid_db_settings)
+            PgJinja(valid_db_settings)
 
             mock_pool_class.assert_called_once_with(
                 conninfo=valid_db_settings.coninfo,
@@ -295,20 +295,10 @@ class TestPgJinjaErrorHandling:
         class NotABaseModel:
             pass
 
-        with patch.object(client, '_run') as mock_run:
-            mock_run.return_value = []
-
-            with patch('pgjinja.pgjinja.read_template') as mock_read_template, \
-                 patch('jinjasql.JinjaSql') as mock_jinja_sql:
-
-                mock_read_template.return_value = "SELECT * FROM users"
-                mock_jinja = Mock()
-                mock_jinja_sql.return_value = mock_jinja
-                mock_jinja.prepare_query.return_value = ("SELECT * FROM users", [])
-
-                # Should not raise error because we don't call get_model_fields for non-BaseModel
-                result = client.query("users.sql", {}, NotABaseModel)
-                assert result == []
+        with pytest.raises(
+            TypeError, match="model must be a subclass of pydantic.BaseModel or None"
+        ):
+            client.query("users.sql", {}, NotABaseModel)
 
     def test_error_handling_database_connection_error(self, valid_db_settings):
         """Test that database connection errors are properly handled."""
@@ -323,3 +313,10 @@ class TestPgJinjaErrorHandling:
 
         with pytest.raises(Exception, match="Database connection failed"):
             client._run("SELECT 1", max_retries=1)
+
+    def test_error_handling_invalid_max_retries(self, valid_db_settings):
+        """Test that ValueError is raised for invalid retry counts."""
+        client = PgJinja(valid_db_settings)
+
+        with pytest.raises(ValueError, match="max_retries must be at least 1"):
+            client._run("SELECT 1", max_retries=0)

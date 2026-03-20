@@ -11,9 +11,9 @@ import logging
 from functools import cache
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 
-from src.pgjinja import DBSettings, PgJinjaAsync
+from pgjinja import PgJinjaAsync, PgJinjaSettings
 
 logging.basicConfig(
     format=">> %(levelname)s %(name)s  %(message)s", level=logging.DEBUG
@@ -52,10 +52,10 @@ def get_postgres():
     db_config = config["database"]
     template_dir = Path(__file__).parent / "template"
 
-    # Create DBSettings object with the configuration
-    db_settings = DBSettings(
+    # Create PgJinjaSettings object with the configuration
+    db_settings = PgJinjaSettings(
         user=db_config["user"],
-        password=db_config["password"],
+        password=SecretStr(db_config["password"]),
         host=db_config["host"],
         dbname=db_config["dbname"],
         template_dir=template_dir,

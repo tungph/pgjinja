@@ -70,6 +70,18 @@ dev = [
     "asyncpg", # or "pytest-postgresql" for live DB tests
 ]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+markers = [
+    "asyncio: mark test to run with asyncio",
+    "integration: mark test as an integration test",
+    "slow: mark test as slow running",
+]
+addopts = "--cov=src/pgjinja --cov-report=term-missing -v"
+
 [tool.ruff]
 # Enable pycodestyle (E), Pyflakes (F), and isort (I)
 lint.select = ["E", "F", "I", "B", "W", "C90"]
