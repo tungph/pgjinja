@@ -43,6 +43,7 @@ lint-format: lint
 # Build distribution packages
 build: clean
 	@echo "Building distribution packages..."
+	@rm -rf dist
 	@uv build
 
 publish-test: build
@@ -51,6 +52,7 @@ publish-test: build
 
 publish: clean
 	@echo "Building distribution packages..."
+	@rm -rf dist
 	@uv build
 	@echo "Publishing to PyPI..."
 	@uv publish --token $(PYPI_TOKEN)
@@ -68,6 +70,7 @@ github-release: clean
 	@gh auth status > /dev/null 2>&1 || { echo "Error: Not authenticated with GitHub. Run: gh auth login"; exit 1; }
 	@# Build distribution packages
 	@echo "Building distribution packages..."
+	@rm -rf dist
 	@uv build
 	@# Create git tag if it doesn't exist
 	@if ! git tag | grep -q "^v$(VERSION)$$"; then \
