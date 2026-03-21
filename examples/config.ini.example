@@ -1,0 +1,8 @@
+# Copy this file to config.ini and adjust credentials for your PostgreSQL instance.
+# The example script loads examples/config.ini (gitignored).
+
+[database]
+user = postgres
+password = changeme
+host = localhost
+dbname = postgres

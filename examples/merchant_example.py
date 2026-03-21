@@ -39,7 +39,7 @@ def get_postgres():
     """
     Creates and caches a PostgresAsync instance.
 
-    Uses configuration from config.ini file.
+    Uses configuration from ``config.ini`` (copy from ``config.ini.example``).
 
     Returns:
         PgJinjaAsync: A configured database connection instance
@@ -47,7 +47,18 @@ def get_postgres():
     # Load configuration from config.ini
     config = configparser.ConfigParser()
     config_path = Path(__file__).parent / "config.ini"
+    if not config_path.is_file():
+        raise FileNotFoundError(
+            f"Missing database config file: {config_path}\n"
+            "Copy examples/config.ini.example to examples/config.ini and set "
+            "[database] user, password, host, and dbname."
+        )
     config.read(config_path)
+    if not config.has_section("database"):
+        raise ValueError(
+            f"{config_path} must contain a [database] section "
+            "(see examples/config.ini.example)."
+        )
 
     db_config = config["database"]
     template_dir = Path(__file__).parent / "template"
@@ -94,15 +105,6 @@ async def main():
     # Fetch merchants using the convenience function
     merchants = await select_merchant()
     print(merchants)
-    n = 60 * 60 + 100
-    while True:
-        print(f"Waiting for {n:.1f} seconds...")
-        await asyncio.sleep(n)
-        n *= 1.2
-
-        print("Fetching merchants again...")
-        merchants = await select_merchant()
-        print(merchants)
 
 
 if __name__ == "__main__":
