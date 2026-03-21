@@ -75,6 +75,31 @@ settings = PgJinjaSettings(
 client = PgJinjaAsync(settings)
 ```
 
+### Application lifetime (singletons)
+
+If you keep a single `PgJinja` or `PgJinjaAsync` instance for the whole process (typical for web apps and workers), its connection pool opens **lazily** on the first query. You should **close the pool when the application shuts down** so connections are released cleanly:
+
+- **Async:** `await client.close()` in your teardown path (for example ASGI lifespan `shutdown`, or a `finally` block in `asyncio.run()`).
+- **Sync:** `client.close()` on process exit or in your framework’s shutdown hook.
+
+If the pool was opened and the client is destroyed without closing, you may see a log warning asking you to use `await client.close()` for async clients.
+
+Example (FastAPI-style lifespan):
+
+```python
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.db = PgJinjaAsync(settings)
+    yield
+    await app.state.db.close()
+
+app = FastAPI(lifespan=lifespan)
+```
+
 ### Running Locally
 
 ```bash
@@ -111,7 +136,9 @@ make lint
 │   ├── pgjinja.py                  # Sync client (ConnectionPool + template execution)
 │   ├── pgjinja_async.py            # Async client (AsyncConnectionPool + template execution)
 │   ├── schemas/pgjinja_settings.py # Typed DB and pool configuration model
-│   └── shared/common.py            # Template reading and model-field helpers
+│   └── shared/
+│       ├── common.py               # Template reading and model-field helpers
+│       └── execution.py            # Shared query prep and result mapping helpers
 ├── tests/                          # Unit/integration-style test suite
 ├── examples/
 │   ├── merchant_example.py         # End-to-end async usage example
