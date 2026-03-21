@@ -36,7 +36,9 @@ def prepare_query_from_template(
         render_params["_model_fields_"] = get_model_fields(model)
 
     statement = read_template_fn(template_path / template)
-    return jinja_sql_cls(param_style="format").prepare_query(statement, render_params or ())
+    return jinja_sql_cls(param_style="format").prepare_query(
+        statement, render_params or ()
+    )
 
 
 def map_rows(cursor: Any, model: type[BaseModel] | None):

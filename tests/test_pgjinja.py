@@ -4,7 +4,7 @@ import pytest
 from psycopg import OperationalError
 from psycopg_pool import ConnectionPool
 
-from pgjinja import PgJinja
+from pgjinja import PgJinja, PgJinjaQueryError
 
 
 class TestPgJinjaInitialization:
@@ -352,7 +352,7 @@ class TestPgJinjaErrorHandling:
         client.pool = mock_pool
 
         with caplog.at_level("WARNING"):
-            with pytest.raises(Exception):
+            with pytest.raises(PgJinjaQueryError):
                 client._run(
                     "SELECT 1 WHERE token = %s",
                     params={"token": "very-secret-token"},

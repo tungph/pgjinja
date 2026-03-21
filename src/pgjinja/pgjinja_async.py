@@ -95,9 +95,13 @@ class PgJinjaAsync:
 
                 attempts += 1
                 if not retryable:
-                    raise PgJinjaQueryError("Async query failed with non-retryable error") from e
+                    raise PgJinjaQueryError(
+                        "Async query failed with non-retryable error"
+                    ) from e
                 if attempts >= max_retries:
-                    raise PgJinjaQueryError("Async query failed after retries exhausted") from e
+                    raise PgJinjaQueryError(
+                        "Async query failed after retries exhausted"
+                    ) from e
                 logger.warning("Retrying query (%s/%s)...", attempts, max_retries)
 
     async def close(self):

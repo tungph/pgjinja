@@ -31,7 +31,13 @@ class PgJinja:
     def _is_retryable_error(error: Exception) -> bool:
         return isinstance(
             error,
-            (OperationalError, InterfaceError, PoolTimeout, TimeoutError, ConnectionError),
+            (
+                OperationalError,
+                InterfaceError,
+                PoolTimeout,
+                TimeoutError,
+                ConnectionError,
+            ),
         )
 
     def __init__(self, db_settings: PgJinjaSettings):
@@ -89,9 +95,13 @@ class PgJinja:
 
                 attempts += 1
                 if not retryable:
-                    raise PgJinjaQueryError("Query failed with non-retryable error") from e
+                    raise PgJinjaQueryError(
+                        "Query failed with non-retryable error"
+                    ) from e
                 if attempts >= max_retries:
-                    raise PgJinjaQueryError("Query failed after retries exhausted") from e
+                    raise PgJinjaQueryError(
+                        "Query failed after retries exhausted"
+                    ) from e
                 logger.warning("Retrying query (%s/%s)...", attempts, max_retries)
 
     def query(

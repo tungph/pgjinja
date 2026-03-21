@@ -2,9 +2,9 @@ import os
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel, SecretStr
-from psycopg.conninfo import conninfo_to_dict
 from psycopg import connect
+from psycopg.conninfo import conninfo_to_dict
+from pydantic import BaseModel, SecretStr
 
 from pgjinja import PgJinja, PgJinjaSettings
 

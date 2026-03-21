@@ -4,7 +4,7 @@ import pytest
 from psycopg import OperationalError
 from psycopg_pool import AsyncConnectionPool
 
-from pgjinja import PgJinjaAsync
+from pgjinja import PgJinjaAsync, PgJinjaQueryError
 
 
 class TestPgJinjaAsyncInitialization:
@@ -132,7 +132,7 @@ class TestPgJinjaAsyncErrorHandling:
         client.pool = mock_pool
 
         with caplog.at_level("WARNING"):
-            with pytest.raises(Exception):
+            with pytest.raises(PgJinjaQueryError):
                 await client._run(
                     "SELECT 1 WHERE token = %s",
                     params={"token": "very-secret-token"},
