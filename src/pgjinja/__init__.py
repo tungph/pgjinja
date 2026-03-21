@@ -1,6 +1,6 @@
 """PostgreSQL query helpers built around Jinja2 SQL templates."""
 
-__version__ = "3.0.1"
+__version__ = "3.1.0"
 
 from .errors import PgJinjaError, PgJinjaQueryError
 from .pgjinja import PgJinja

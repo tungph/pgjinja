@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2025-03-21
+
+### Changed
+- Minor version bump to publish new release artifacts to PyPI (3.0.1 files were already uploaded)
+
 ## [3.0.1] - 2023-07-01
 
 ### Fixed
@@ -86,7 +91,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Basic functionality
 - Initial release
 
-[Unreleased]: https://github.com/tungph/pgjinja/compare/v3.0.1...HEAD
+[Unreleased]: https://github.com/tungph/pgjinja/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/tungph/pgjinja/compare/v3.0.1...v3.1.0
 [3.0.1]: https://github.com/tungph/pgjinja/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/tungph/pgjinja/compare/v2.1.0...v3.0.0
 [2.1.0]: https://github.com/tungph/pgjinja/compare/v2.0.1...v2.1.0
