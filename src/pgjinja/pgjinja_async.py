@@ -6,17 +6,20 @@ from jinjasql import JinjaSql
 from psycopg import InterfaceError, OperationalError
 from psycopg_pool import AsyncConnectionPool
 from psycopg_pool.pool_async import PoolTimeout
-from pydantic import BaseModel
 
 from .errors import PgJinjaQueryError
-from .pgjinja import PgJinja
 from .schemas.pgjinja_settings import PgJinjaSettings
-from .shared.common import get_model_fields, read_template
+from .shared.common import read_template
+from .shared.execution import (
+    prepare_query_from_template,
+    sanitize_params,
+    validate_model,
+)
 
 logger = logging.getLogger(__name__)
 
 
-class PgJinjaAsync(PgJinja):
+class PgJinjaAsync:
     """Async variant of PgJinja backed by psycopg's AsyncConnectionPool."""
 
     def __init__(self, db_settings: PgJinjaSettings):
@@ -29,6 +32,10 @@ class PgJinjaAsync(PgJinja):
             min_size=self.settings.min_size,
             open=False,
         )
+
+    @staticmethod
+    def _sanitize_params(params: dict | Sequence) -> str:
+        return sanitize_params(params)
 
     async def _open_pool(self):
         # noinspection PyProtectedMember
@@ -113,15 +120,13 @@ class PgJinjaAsync(PgJinja):
         if params is None:
             params = dict()
 
-        if model is not None:
-            if not (isinstance(model, type) and issubclass(model, BaseModel)):
-                raise TypeError(
-                    "model must be a subclass of pydantic.BaseModel or None"
-                )
-            params |= dict(_model_fields_=get_model_fields(model))
-
-        statement = read_template(self.settings.template_dir / template)
-        query, bind_params = JinjaSql(param_style="format").prepare_query(
-            statement, params or ()
+        validated_model = validate_model(model)
+        query, bind_params = prepare_query_from_template(
+            self.settings.template_dir,
+            template,
+            params,
+            validated_model,
+            read_template_fn=read_template,
+            jinja_sql_cls=JinjaSql,
         )
-        return await self._run(query, bind_params, model)
+        return await self._run(query, bind_params, validated_model)

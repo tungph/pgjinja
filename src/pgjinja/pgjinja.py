@@ -6,11 +6,16 @@ from jinjasql import JinjaSql
 from psycopg import InterfaceError, OperationalError
 from psycopg_pool import ConnectionPool
 from psycopg_pool.pool import PoolTimeout
-from pydantic import BaseModel
 
 from .errors import PgJinjaQueryError
 from .schemas.pgjinja_settings import PgJinjaSettings
-from .shared.common import get_model_fields, read_template
+from .shared.common import read_template
+from .shared.execution import (
+    map_rows,
+    prepare_query_from_template,
+    sanitize_params,
+    validate_model,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -20,11 +25,7 @@ class PgJinja:
 
     @staticmethod
     def _sanitize_params(params: dict | Sequence) -> str:
-        if isinstance(params, dict):
-            return str({k: "***" for k in params})
-        if isinstance(params, Sequence) and not isinstance(params, (str, bytes, bytearray)):
-            return f"<sequence length={len(params)}>"
-        return "<redacted>"
+        return sanitize_params(params)
 
     @staticmethod
     def _is_retryable_error(error: Exception) -> bool:
@@ -73,16 +74,7 @@ class PgJinja:
                     connection.cursor() as cursor,
                 ):
                     cursor.execute(query, params)
-                    if cursor.description:
-                        if model is not None:
-                            headers = [desc[0] for desc in cursor.description]
-                            rows = cursor.fetchall()
-                            mapped_rows = [dict(zip(headers, r)) for r in rows]
-                            return [model(**r) for r in mapped_rows]
-                        else:
-                            return cursor.fetchall()
-
-                    return cursor.rowcount
+                    return map_rows(cursor, model)
             except Exception as e:
                 stats = self.pool.get_stats()
                 retryable = self._is_retryable_error(e)
@@ -114,15 +106,13 @@ class PgJinja:
         if params is None:
             params = dict()
 
-        if model is not None:
-            if not (isinstance(model, type) and issubclass(model, BaseModel)):
-                raise TypeError(
-                    "model must be a subclass of pydantic.BaseModel or None"
-                )
-            params |= dict(_model_fields_=get_model_fields(model))
-
-        statement = read_template(self.settings.template_dir / template)
-        query, bind_params = JinjaSql(param_style="format").prepare_query(
-            statement, params or ()
+        validated_model = validate_model(model)
+        query, bind_params = prepare_query_from_template(
+            self.settings.template_dir,
+            template,
+            params,
+            validated_model,
+            read_template_fn=read_template,
+            jinja_sql_cls=JinjaSql,
         )
-        return self._run(query, bind_params, model)
+        return self._run(query, bind_params, validated_model)

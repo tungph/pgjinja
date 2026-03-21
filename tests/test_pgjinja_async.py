@@ -18,15 +18,14 @@ class TestPgJinjaAsyncInitialization:
         assert client.pool.max_size == valid_db_settings.max_size
         assert client.pool.min_size == valid_db_settings.min_size
 
-    def test_async_inheritance_from_pgjinja(self, valid_db_settings):
-        """Test that PgJinjaAsync properly inherits from PgJinja."""
-        from pgjinja import PgJinja
-
+    def test_async_has_expected_client_contract(self, valid_db_settings):
+        """Test that PgJinjaAsync exposes the expected public client interface."""
         client = PgJinjaAsync(valid_db_settings)
 
-        assert isinstance(client, PgJinja)
         assert hasattr(client, "settings")
         assert hasattr(client, "pool")
+        assert hasattr(client, "query")
+        assert hasattr(client, "close")
 
 
 class TestPgJinjaAsyncConnectionPooling:

@@ -7,9 +7,8 @@ from pydantic import BaseModel
 from pgjinja import PgJinja
 
 
-@pytest.mark.integration
 class TestPgJinjaIntegration:
-    """Integration tests for PgJinja with real template files and model mapping."""
+    """Workflow tests for PgJinja using mocked DB interactions."""
 
     def test_full_workflow_with_model_fields(
         self, valid_db_settings, sample_query_results, sample_cursor_description
