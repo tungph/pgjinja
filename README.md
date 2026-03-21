@@ -24,7 +24,7 @@ Both clients lazily open their connection pool on first use and retry failed que
 ### Prerequisites
 
 - Python `>=3.11`
-- [`uv`](https://docs.astral.sh/uv/)
+- `[uv](https://docs.astral.sh/uv/)`
 - PostgreSQL (local or remote)
 
 ### Installation
@@ -45,17 +45,19 @@ pip install pgjinja
 
 The library is configured in Python through `PgJinjaSettings`:
 
-| Field | Required | Default | Description |
-|------|----------|---------|-------------|
-| `user` | Yes | - | PostgreSQL username |
-| `password` | Yes | - | PostgreSQL password (`SecretStr`) |
-| `host` | No | `localhost` | PostgreSQL host |
-| `port` | No | `5432` | PostgreSQL port |
-| `dbname` | No | `public` | Database name |
-| `template_dir` | No | current directory | Directory containing SQL template files |
-| `min_size` | No | `4` | Minimum pool size |
-| `max_size` | No | `None` | Maximum pool size (`None` = unlimited) |
-| `application_name` | No | `pgjinja` | Label for PostgreSQL connection logs |
+
+| Field              | Required | Default           | Description                             |
+| ------------------ | -------- | ----------------- | --------------------------------------- |
+| `user`             | Yes      | -                 | PostgreSQL username                     |
+| `password`         | Yes      | -                 | PostgreSQL password (`SecretStr`)       |
+| `host`             | No       | `localhost`       | PostgreSQL host                         |
+| `port`             | No       | `5432`            | PostgreSQL port                         |
+| `dbname`           | No       | `public`          | Database name                           |
+| `template_dir`     | No       | current directory | Directory containing SQL template files |
+| `min_size`         | No       | `4`               | Minimum pool size                       |
+| `max_size`         | No       | `None`            | Maximum pool size (`None` = unlimited)  |
+| `application_name` | No       | `pgjinja`         | Label for PostgreSQL connection logs    |
+
 
 Example setup:
 
@@ -124,9 +126,11 @@ make lint
 
 ## External Dependencies
 
-| Name | Purpose | Local Setup | Env Vars |
-|------|---------|-------------|----------|
+
+| Name       | Purpose                                                       | Local Setup                                                                                                                 | Env Vars                                                                                                                |
+| ---------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | PostgreSQL | Executes rendered SQL templates via psycopg3 pool connections | Run PostgreSQL locally (for example via Docker or system package) and create a database/user reachable by `PgJinjaSettings` | None required by library itself (credentials provided in `PgJinjaSettings`; example script reads `examples/config.ini`) |
+
 
 ## Project Structure
 
@@ -149,16 +153,18 @@ make lint
 
 ## Common Tasks
 
-| Task | Command |
-|------|---------|
-| Install dependencies | `make install` |
-| Run tests | `make test` |
-| Lint + format | `make lint` |
-| Format only | `make format` |
-| Build package | `make build` |
-| Run example app | `make run-example` |
-| Publish to PyPI | `make publish` |
+
+| Task                 | Command            |
+| -------------------- | ------------------ |
+| Install dependencies | `make install`     |
+| Run tests            | `make test`        |
+| Lint + format        | `make lint`        |
+| Format only          | `make format`      |
+| Build package        | `make build`       |
+| Run example app      | `make run-example` |
+| Publish to PyPI      | `make publish`     |
+
 
 ## Maintainer
 
-shawn@vinovoss.com
+[@tungph](https://github.com/tungph)
