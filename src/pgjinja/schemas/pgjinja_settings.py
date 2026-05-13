@@ -8,7 +8,7 @@ class PgJinjaSettings(BaseModel):
 
     host: str = "localhost"
     port: int = 5432
-    dbname: str = "public"
+    dbname: str = "postgres"
     user: str
     password: SecretStr
 

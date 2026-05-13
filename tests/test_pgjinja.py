@@ -34,47 +34,46 @@ class TestPgJinjaInitialization:
             )
 
     def test_close_method_closes_pool(self, valid_db_settings):
-        """Test that close method closes the pool if it exists."""
+        """Test that close method closes the pool when it has been opened."""
         client = PgJinja(valid_db_settings)
         mock_pool = Mock()
         client.pool = mock_pool
-        mock_pool._opened = True
+        client._pool_open = True
 
         client.close()
 
         mock_pool.close.assert_called_once()
+        assert client._pool_open is False
 
-    def test_close_method_handles_missing_pool(self, valid_db_settings):
-        """Test that close method handles missing pool gracefully."""
+    def test_close_method_is_idempotent_when_unopened(self, valid_db_settings):
+        """Test that close is a no-op when the pool was never opened."""
         client = PgJinja(valid_db_settings)
-        delattr(client, "pool")
+        mock_pool = Mock()
+        client.pool = mock_pool
 
-        # Should not raise an exception
         client.close()
+
+        mock_pool.close.assert_not_called()
 
 
 class TestPgJinjaConnectionPooling:
     def test_pool_opening_lazy(self, valid_db_settings):
         """Test that connection pool opens lazily when first query is executed."""
         client = PgJinja(valid_db_settings)
-
-        # Mock the pool
         mock_pool = Mock()
-        mock_pool._opened = False
         client.pool = mock_pool
 
         client._open_pool()
 
         mock_pool.open.assert_called_once()
+        assert client._pool_open is True
 
     def test_pool_not_reopened_if_already_open(self, valid_db_settings):
         """Test that pool is not reopened if already open."""
         client = PgJinja(valid_db_settings)
-
-        # Mock the pool as already opened
         mock_pool = Mock()
-        mock_pool._opened = True
         client.pool = mock_pool
+        client._pool_open = True
 
         client._open_pool()
 
