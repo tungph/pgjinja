@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `PgJinjaSettings.dbname` default changed from `"public"` (a schema name) to `"postgres"` (the conventional default database).
+- Async client now reuses shared retry/error helpers; sync and async clients track pool open state via an internal flag instead of the private `pool._opened` attribute.
+- Sync and async `query()` methods now forward `max_retries` to `_run`.
+- Pytest coverage flags moved out of default `addopts` into a dedicated `make coverage` target so `make test` runs lean.
+- `prepare_query_from_template` and `map_rows` now have explicit return type hints; query type relaxed from `LiteralString` to `str` to match jinjasql's actual output.
+
+### Fixed
+- `Makefile` `clean` target now removes the `.coverage` file (was incorrectly looking for a directory). Also cleans `.ruff_cache`.
+- `get_model_fields` annotation corrected from invalid `type(BaseModel)` to `type[BaseModel]`.
+- `examples/merchant_example.py` now closes the async pool in a `finally` block, matching README guidance.
+
+### Removed
+- `PgJinjaAsync.__del__` warning — relying on `__del__` for cleanup is unreliable; close the client explicitly in your shutdown path.
+
 ## [3.1.0] - 2025-03-21
 
 ### Changed

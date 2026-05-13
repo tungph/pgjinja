@@ -52,7 +52,7 @@ The library is configured in Python through `PgJinjaSettings`:
 | `password`         | Yes      | -                 | PostgreSQL password (`SecretStr`)       |
 | `host`             | No       | `localhost`       | PostgreSQL host                         |
 | `port`             | No       | `5432`            | PostgreSQL port                         |
-| `dbname`           | No       | `public`          | Database name                           |
+| `dbname`           | No       | `postgres`        | Database name                           |
 | `template_dir`     | No       | current directory | Directory containing SQL template files |
 | `min_size`         | No       | `4`               | Minimum pool size                       |
 | `max_size`         | No       | `None`            | Maximum pool size (`None` = unlimited)  |

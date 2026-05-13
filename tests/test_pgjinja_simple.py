@@ -20,15 +20,13 @@ class TestPgJinjaBasicFunctionality:
     def test_pool_opening_mechanism(self, valid_db_settings):
         """Test pool opening mechanism."""
         client = PgJinja(valid_db_settings)
-
-        # Mock the pool
         mock_pool = Mock()
-        mock_pool._opened = False
         client.pool = mock_pool
 
         client._open_pool()
 
         mock_pool.open.assert_called_once()
+        assert client._pool_open is True
 
     def test_model_fields_integration(self, valid_db_settings):
         """Test model fields integration with parameters."""
@@ -121,17 +119,14 @@ class TestPgJinjaBasicFunctionality:
     def test_close_method_cleanup(self, valid_db_settings):
         """Test close method properly cleans up resources."""
         client = PgJinja(valid_db_settings)
-
-        # Mock pool
         mock_pool = Mock()
-        mock_pool._opened = True
         client.pool = mock_pool
+        client._pool_open = True
 
-        # Call close method
         client.close()
 
-        # Verify pool was closed
         mock_pool.close.assert_called_once()
+        assert client._pool_open is False
 
     def test_query_result_mapping_basic(self, valid_db_settings):
         """Test basic query result mapping to models."""

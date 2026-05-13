@@ -14,9 +14,9 @@ def read_template(file: Path) -> str:
 
 
 @cache
-def get_model_fields(model: type(BaseModel)) -> str:
+def get_model_fields(model: type[BaseModel]) -> str:
     """Return comma-separated model fields, preferring string validation aliases."""
-    if not issubclass(model, BaseModel):
+    if not (isinstance(model, type) and issubclass(model, BaseModel)):
         raise TypeError(f"{model} is not a subclass of pydantic.BaseModel")
 
     fields = []

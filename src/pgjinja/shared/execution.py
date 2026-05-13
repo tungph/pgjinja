@@ -1,10 +1,25 @@
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from jinjasql import JinjaSql
+from psycopg import InterfaceError, OperationalError
+from psycopg_pool.pool import PoolTimeout
 from pydantic import BaseModel
 
 from .common import get_model_fields, read_template
+
+RETRYABLE_ERRORS: tuple[type[BaseException], ...] = (
+    OperationalError,
+    InterfaceError,
+    PoolTimeout,
+    TimeoutError,
+    ConnectionError,
+)
+
+
+def is_retryable_error(error: BaseException) -> bool:
+    return isinstance(error, RETRYABLE_ERRORS)
 
 
 def sanitize_params(params: dict | Sequence) -> str:
@@ -24,13 +39,13 @@ def validate_model(model: type | None) -> type[BaseModel] | None:
 
 
 def prepare_query_from_template(
-    template_path: Any,
+    template_path: Path,
     template: str,
     params: dict | None,
     model: type[BaseModel] | None,
     read_template_fn=read_template,
     jinja_sql_cls=JinjaSql,
-):
+) -> tuple[str, Any]:
     render_params = dict(params or {})
     if model is not None:
         render_params["_model_fields_"] = get_model_fields(model)
@@ -41,7 +56,7 @@ def prepare_query_from_template(
     )
 
 
-def map_rows(cursor: Any, model: type[BaseModel] | None):
+def map_rows(cursor: Any, model: type[BaseModel] | None) -> Any:
     if not cursor.description:
         return cursor.rowcount
     if model is None:
@@ -49,5 +64,4 @@ def map_rows(cursor: Any, model: type[BaseModel] | None):
 
     headers = [desc[0] for desc in cursor.description]
     rows = cursor.fetchall()
-    mapped_rows = [dict(zip(headers, r)) for r in rows]
-    return [model(**r) for r in mapped_rows]
+    return [model(**dict(zip(headers, r))) for r in rows]

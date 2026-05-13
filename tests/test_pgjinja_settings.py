@@ -15,7 +15,7 @@ class TestPgJinjaSettings:
         assert settings.password.get_secret_value() == "testpass"
         assert settings.host == "localhost"
         assert settings.port == 5432
-        assert settings.dbname == "public"
+        assert settings.dbname == "postgres"
         assert settings.min_size == 4
         assert settings.max_size is None
         assert settings.template_dir == Path()

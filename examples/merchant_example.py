@@ -102,11 +102,12 @@ async def main():
     """
     Main function that demonstrates querying and displaying merchants.
     """
-    # Fetch merchants using the convenience function
-    merchants = await select_merchant()
-    print(merchants)
+    try:
+        merchants = await select_merchant()
+        print(merchants)
+    finally:
+        await get_postgres().close()
 
 
 if __name__ == "__main__":
-    # Run the async main function
     asyncio.run(main())

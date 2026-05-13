@@ -1,7 +1,7 @@
 # Makefile for Python project management
 
 # .PHONY declaration prevents conflicts with files of the same name
-.PHONY: install test clean lint format lint-format build publish-test publish run-example github-release help default release
+.PHONY: install test coverage clean lint format lint-format build publish-test publish run-example github-release help default release
 
 .DEFAULT_GOAL := default
 # Default target - runs clean, install, lint, test in sequence
@@ -17,13 +17,19 @@ test:
 	uv sync --group dev
 	uv run pytest
 
+# Run tests with coverage report
+coverage:
+	uv sync --group dev
+	uv run pytest --cov=src/pgjinja --cov-report=term-missing
+
 # Clean up compiled Python files and cache directories
 clean:
 	@echo "Cleaning up Python cache files..."
 	@find . -type d -name __pycache__ -exec rm -rf {} +
 	@find . -type f -name "*.pyc" -delete
 	@find . -type d -name ".pytest_cache" -exec rm -rf {} +
-	@find . -type d -name ".coverage" -exec rm -rf {} +
+	@find . -type d -name ".ruff_cache" -exec rm -rf {} +
+	@find . -type f -name ".coverage" -delete
 	@find . -type d -name ".tox" -exec rm -rf {} +
 	@find . -type d -name "*.egg-info" -exec rm -rf {} +
 	@find . -type d -name "*.egg" -exec rm -rf {} +
@@ -107,6 +113,7 @@ help:
 	@echo "Available targets:"
 	@echo "  install - Install Python dependencies using uv"
 	@echo "  test    - Run tests"
+	@echo "  coverage - Run tests with coverage report"
 	@echo "  clean   - Clean up Python cache files"
 	@echo "  lint    - Run code linting with ruff"
 	@echo "  format  - Format code with ruff"

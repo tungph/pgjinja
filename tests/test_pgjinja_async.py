@@ -33,25 +33,21 @@ class TestPgJinjaAsyncConnectionPooling:
     async def test_async_pool_opening_lazy(self, valid_db_settings):
         """Test that async connection pool opens lazily when first query is executed."""
         client = PgJinjaAsync(valid_db_settings)
-
-        # Mock the pool
         mock_pool = AsyncMock()
-        mock_pool._opened = False
         client.pool = mock_pool
 
         await client._open_pool()
 
         mock_pool.open.assert_called_once()
+        assert client._pool_open is True
 
     @pytest.mark.asyncio
     async def test_async_pool_not_reopened_if_already_open(self, valid_db_settings):
         """Test that async pool is not reopened if already open."""
         client = PgJinjaAsync(valid_db_settings)
-
-        # Mock the pool as already opened
         mock_pool = AsyncMock()
-        mock_pool._opened = True
         client.pool = mock_pool
+        client._pool_open = True
 
         await client._open_pool()
 
@@ -116,6 +112,7 @@ class TestPgJinjaAsyncErrorHandling:
         mock_pool.connection.side_effect = Exception("Non-retryable async failure")
         mock_pool.get_stats.return_value = {"mock": "stats"}
         client.pool = mock_pool
+        client._pool_open = True
 
         with pytest.raises(Exception, match="non-retryable error"):
             await client._run("SELECT 1", max_retries=3)
@@ -130,6 +127,7 @@ class TestPgJinjaAsyncErrorHandling:
         mock_pool.connection.side_effect = OperationalError("Connection error")
         mock_pool.get_stats.return_value = {"mock": "stats"}
         client.pool = mock_pool
+        client._pool_open = True
 
         with caplog.at_level("WARNING"):
             with pytest.raises(PgJinjaQueryError):
