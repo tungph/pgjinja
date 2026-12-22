@@ -61,7 +61,7 @@ settings = DBSettings(
    ```bash
    make test
    ```
-   This will set up a virtual environment, install test dependencies, and run pytest with coverage reporting.
+   This will set up a virtual environment, install test dependencies, and run pytest (`make coverage` adds the coverage report).
 
 2. **Run Specific Tests**:
    ```bash
@@ -133,7 +133,7 @@ class TestExample:
 The project uses the following pytest markers:
 
 - `@pytest.mark.asyncio`: For tests that use asyncio
-- `@pytest.mark.integration`: For integration tests
+- `@pytest.mark.integration`: For tests that need a real database; `make test-fast` leaves them out
 
 ## Additional Development Information
 

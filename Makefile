@@ -1,7 +1,7 @@
 # Makefile for Python project management
 
 # .PHONY declaration prevents conflicts with files of the same name
-.PHONY: install test coverage clean lint format lint-format build publish-test publish run-example github-release help default release
+.PHONY: install test-fast test test-foreground hooks coverage clean lint format lint-format build publish-test publish run-example github-release help default release
 
 .DEFAULT_GOAL := default
 # Default target - runs clean, install, lint, test in sequence
@@ -12,10 +12,28 @@ default: clean install lint test
 install:
 	uv sync
 
-# Run tests
+# `python -m`: a venv whose folder moved has broken scripts, and uv would then run whatever pytest is on PATH.
+TESTS      := uv run python -m pytest
+TEST_LIMIT ?= 60
+
+# Run by the pre-commit hook: syncs the venv, then every test that needs no database within 60 s
+test-fast:
+	uv sync --group dev
+	@.scripts/time-limit.pl $(TEST_LIMIT) $(TESTS) -m "not integration" || { s=$$?; \
+	[ $$s -ne 124 ] || echo "test-fast: tests ran past $(TEST_LIMIT) s and were stopped; slow tests must move to \`make test\`" >&2; exit $$s; }
+
+# Every quiet test; the `integration` ones need a Postgres in PGJINJA_TEST_DSN and are skipped without it
 test:
 	uv sync --group dev
-	uv run pytest
+	$(TESTS)
+
+# Tests that take the screen, keyboard or clipboard
+test-foreground:
+	@echo "test-foreground: this repo has none"
+
+# Turn on .githooks: pre-commit runs test-fast on code changes
+hooks:
+	git config core.hooksPath .githooks
 
 # Run tests with coverage report
 coverage:
@@ -112,7 +130,10 @@ run-example:
 help:
 	@echo "Available targets:"
 	@echo "  install - Install Python dependencies using uv"
-	@echo "  test    - Run tests"
+	@echo "  test-fast - Run the tests that need no database, within 60 s (the pre-commit hook runs it)"
+	@echo "  test    - Run every quiet test; database tests need PGJINJA_TEST_DSN"
+	@echo "  test-foreground - Run tests that take the screen or keyboard (none here)"
+	@echo "  hooks   - Turn on the pre-commit hook"
 	@echo "  coverage - Run tests with coverage report"
 	@echo "  clean   - Clean up Python cache files"
 	@echo "  lint    - Run code linting with ruff"

@@ -118,6 +118,8 @@ Run tests:
 make test
 ```
 
+`tests/test_integration_db.py` (marker `integration`) is skipped unless `PGJINJA_TEST_DSN` points to a throwaway PostgreSQL database: it drops and recreates the table `pgjinja_test_users`. `make test-fast` leaves it out and runs the rest; `make hooks`, once per clone, runs that before each code commit.
+
 Or run lint + formatting checks:
 
 ```bash
@@ -158,6 +160,8 @@ make lint
 | -------------------- | ------------------ |
 | Install dependencies | `make install`     |
 | Run tests            | `make test`        |
+| Run tests, no DB     | `make test-fast`   |
+| Turn on git hook     | `make hooks`       |
 | Lint + format        | `make lint`        |
 | Format only          | `make format`      |
 | Build package        | `make build`       |

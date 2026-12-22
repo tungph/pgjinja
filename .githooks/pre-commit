@@ -1,0 +1,15 @@
+#!/bin/bash
+# Runs `make test-fast` before each commit, unless it changes only Markdown, LICENSE, .gitignore or .github/; a deleted
+# code file counts as a change. It tests the working tree, so unstaged edits count too. Installed by `make hooks`.
+[[ -d $(git rev-parse --git-path rebase-merge) || -d $(git rev-parse --git-path rebase-apply) ]] && exit 0
+cd "$(git rev-parse --show-toplevel)" || exit 1
+git diff --cached --quiet -- . ':(exclude)*.md' ':(exclude)LICENSE' ':(exclude).gitignore' ':(exclude).github/' && exit 0
+
+echo "pre-commit: make test-fast" >&2
+log=$(mktemp -t pgjinja-test-fast)
+if ! make test-fast >"$log" 2>&1; then
+  tail -40 "$log" >&2
+  echo "pre-commit: make test-fast failed (full log: $log)" >&2
+  exit 1
+fi
+rm -f "$log"
