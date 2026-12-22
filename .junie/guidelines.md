@@ -49,7 +49,7 @@ settings = DBSettings(
     template_dir=Path("./templates"),
     min_size=4,  # Default is 4
     max_size=None,  # Default is None (unlimited)
-    application_name="my-app"  # Default is "pgjinja"
+    application_name="my-app",  # Default is "pgjinja"
 )
 ```
 
@@ -113,7 +113,7 @@ class TestExample:
                 password=SecretStr("testpass"),
                 host="localhost",
                 dbname="testdb",
-                template_dir=template_dir
+                template_dir=template_dir,
             )
 
             assert settings.user == "testuser"
