@@ -120,7 +120,7 @@ Run tests:
 make test
 ```
 
-`tests/test_integration_db.py` (marker `integration`) is skipped unless `PGJINJA_TEST_DSN` points to a throwaway PostgreSQL database: it drops and recreates the table `pgjinja_test_users`. `make test-fast` leaves it out and runs the rest; `make hooks`, once per clone, runs that before each code commit.
+`tests/test_integration_db.py` (marker `integration`) is skipped unless `PGJINJA_TEST_DSN` points to a throwaway PostgreSQL database: it drops and recreates the table `pgjinja_test_users`. `make test-fast` leaves it out and runs the rest; `make hooks`, once per clone, turns on the pre-commit hook: ruff's lint and format checks on every commit (it needs `ruff` on `PATH`, as `make lint` does), then `make test-fast` when the commit touches code.
 
 Or run lint + formatting checks:
 

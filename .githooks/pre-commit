@@ -1,15 +1,28 @@
 #!/bin/bash
-# Runs `make test-fast` before each commit, unless it changes only Markdown, LICENSE, .gitignore or .github/; a deleted
-# code file counts as a change. It tests the working tree, so unstaged edits count too. Installed by `make hooks`.
+# Runs CHECK on every commit, then `make test-fast` when the commit touches code; a deleted code file counts. Both read
+# the working tree, so unstaged edits count too, and neither takes the focus. Turned on by `make hooks`.
+
+# This repo's settings: a cheap check that changes no files (lint, format; a bash command line, empty for none), and the
+# paths that aren't code.
+CHECK="ruff check --no-fix . && ruff format --check ."
+NOT_CODE=('*.md' .gitignore LICENSE .github docs examples)
+
 [[ -d $(git rev-parse --git-path rebase-merge) || -d $(git rev-parse --git-path rebase-apply) ]] && exit 0
 cd "$(git rev-parse --show-toplevel)" || exit 1
-git diff --cached --quiet -- . ':(exclude)*.md' ':(exclude)LICENSE' ':(exclude).gitignore' ':(exclude).github/' && exit 0
+git diff --cached --quiet -- . "${NOT_CODE[@]/#/:(exclude)}"
+code=$?
 
+# macOS's git points these at the Command Line Tools SDK, which breaks Swift builds that pass by hand.
+unset SDKROOT CPATH LIBRARY_PATH
+if [[ -n $CHECK ]]; then bash -c "$CHECK" >&2 || { echo "pre-commit: $CHECK failed" >&2; exit 1; }; fi
+((code)) || exit 0
+
+# Tests that commit in temporary repos would otherwise write to this commit's index, as this commit's author.
+unset $(git rev-parse --local-env-vars) GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE
 echo "pre-commit: make test-fast" >&2
-log=$(mktemp -t pgjinja-test-fast)
+log=$(git rev-parse --absolute-git-dir)/test-fast.log
 if ! make test-fast >"$log" 2>&1; then
   tail -40 "$log" >&2
   echo "pre-commit: make test-fast failed (full log: $log)" >&2
   exit 1
 fi
-rm -f "$log"

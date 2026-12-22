@@ -1,7 +1,8 @@
 #!/usr/bin/perl
 # time-limit.pl <seconds> <command...>: runs the command and exits with its status, or kills it and everything it
-# started after <seconds> and exits 124 (macOS has no `timeout`). It kills by parent, not only by process group: `swift
-# test` runs the tests in a new group, which a group kill leaves running. Ctrl-C is passed on the same way.
+# started after <seconds> and exits 124 (macOS has no `timeout`). Killing its process group isn't enough: `swift test`
+# runs the tests in a new group, and some tests start a child in its own session. So it walks the process tree and
+# kills every group it finds there too. Ctrl-C is passed on the same way.
 use strict;
 use warnings;
 
@@ -14,8 +15,16 @@ if (!$pid) {
 }
 setpgrp($pid, $pid);    # also here, so the group exists before any signal is sent to it
 # Each process is stopped before its children are listed, so none is started or orphaned meanwhile.
-sub kill_tree { my $p = shift; kill 'STOP', $p; kill_tree($_) for split ' ', `pgrep -P $p`; kill 'KILL', $p }
-sub stop { my $status = shift; kill_tree($pid); kill 'KILL', -$pid; waitpid $pid, 0; exit $status }
+my (@tree, %groups);
+sub freeze {
+    my $p = shift;
+    kill 'STOP', $p;
+    push @tree, $p;
+    my $group = getpgrp $p;
+    $groups{$group} = 1 if $group && $group > 1 && $group != getpgrp 0;
+    freeze($_) for split ' ', `pgrep -P $p`;
+}
+sub stop { my $status = shift; freeze($pid); kill 'KILL', @tree, map { -$_ } keys %groups; waitpid $pid, 0; exit $status }
 $SIG{ALRM} = sub { stop(124) };
 $SIG{$_} = sub { stop(130) } for qw(INT TERM HUP);
 alarm $limit;

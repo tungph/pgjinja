@@ -31,7 +31,7 @@ test:
 test-foreground:
 	@echo "test-foreground: this repo has none"
 
-# Turn on .githooks: pre-commit runs test-fast on code changes
+# Turn on .githooks: pre-commit checks lint and format, then runs test-fast on code changes
 hooks:
 	git config core.hooksPath .githooks
 
