@@ -46,7 +46,7 @@ make run-example      # needs examples/config.ini and a database
 ## Rules for agents
 
 - Commit on `main`, then push. The repo is public: no secrets or private details in code, docs or commit messages.
-- A code change passes `make test` before it's called done.
+- `make test` runs after your turn (`~/GitHub/tungph/CLAUDE.md` › Tests); the pre-commit hook's `make test-fast` is enough to commit.
 - The pre-commit hook runs `.scripts/check-docs` and ruff's lint and format checks on every commit, Markdown code samples included, then `make test-fast` when the commit touches code. If ruff refuses, run `make lint`. CI installs the newest ruff, so keep the one on `PATH` up to date.
 - Never run `make publish`, `make publish-test`, `make github-release` or `make release` unless asked: they publish.
 - A release changes the version in both `pyproject.toml` and `src/pgjinja/__init__.py`, and adds its entry to `CHANGELOG.md`.
