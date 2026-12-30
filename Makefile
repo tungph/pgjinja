@@ -31,14 +31,14 @@ test:
 test-foreground:
 	@echo "test-foreground: this repo has none"
 
-# Turn on .githooks: pre-commit checks lint and format, then runs test-fast on code changes
+# Turn on .githooks: pre-commit checks the docs rules, lint and format, then runs test-fast on code changes
 hooks:
 	git config core.hooksPath .githooks
 
 # Run tests with coverage report
 coverage:
 	uv sync --group dev
-	uv run pytest --cov=src/pgjinja --cov-report=term-missing
+	$(TESTS) --cov=src/pgjinja --cov-report=term-missing
 
 # Clean up compiled Python files and cache directories
 clean:
