@@ -152,7 +152,7 @@ make lint
 
 ## Decisions
 
-- **Values are bound, never pasted into the SQL:** templates are rendered by JinjaSql, which turns each value into a bind parameter. Only what a template marks `sqlsafe`, or `identifier` for a quoted name, goes in as SQL text.
+- **Values are bound, never pasted into the SQL:** templates are rendered by JinjaSql, which turns each value into a bind parameter. Only what a template marks `safe` or `sqlsafe`, or `identifier` for a quoted name, goes in as SQL text.
 - **The pool opens on the first query, not in the constructor:** a client can be created at import time, before the database or an event loop is running. Whoever creates a client closes it.
 - **Only connection-type errors are retried:** any other error, such as a syntax error or a broken constraint, would fail the same way again.
 - **Logs never show parameter values:** a failed query is logged with its SQL text and parameter names or count only.
