@@ -1,12 +1,14 @@
 #!/bin/bash
 # Runs CHECK on every commit, then `make test-fast` when the commit touches code; a deleted code file counts. Both read
-# the working tree, so unstaged edits count too, and neither takes the focus. Turned on by `make hooks`.
+# the working tree, so unstaged edits count too, and neither takes the focus. Turned on by `make hooks`, or by
+# `make git-hooks` where `hooks` is taken.
 
 # This repo's settings: a cheap check that changes no files (lint, format; a bash command line, empty for none), and the
 # paths that aren't code.
-CHECK="ruff check --no-fix . && ruff format --check ."
+CHECK=".scripts/check-docs && ruff check --no-fix . && ruff format --check ."
 NOT_CODE=('*.md' .gitignore LICENSE .github docs examples)
 
+# Not during a rebase: its commits were checked when they were made, and a landed worktree is tested as a whole.
 [[ -d $(git rev-parse --git-path rebase-merge) || -d $(git rev-parse --git-path rebase-apply) ]] && exit 0
 cd "$(git rev-parse --show-toplevel)" || exit 1
 git diff --cached --quiet -- . "${NOT_CODE[@]/#/:(exclude)}"

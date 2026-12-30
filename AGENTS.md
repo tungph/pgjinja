@@ -12,7 +12,6 @@ Python 3.11+, uv, Hatchling.
 - `src/pgjinja/errors.py`: `PgJinjaError` and `PgJinjaQueryError`.
 - `tests/`: pytest, with shared fixtures in `conftest.py`. Only `test_integration_db.py` needs a database.
 - `examples/`: a runnable example; it reads `examples/config.ini` (git-ignored, copy `config.ini.example`).
-- `docs/`: an early improvement plan and its task list, not a description of the current code.
 
 ## Invariants
 
@@ -48,6 +47,23 @@ make run-example      # needs examples/config.ini and a database
 
 - Commit on `main`, then push. The repo is public: no secrets or private details in code, docs or commit messages.
 - A code change passes `make test` before it's called done.
-- The pre-commit hook runs ruff's lint and format checks on every commit, Markdown code samples included, then `make test-fast` when the commit touches code. If ruff refuses, run `make lint`. CI installs the newest ruff, so keep the one on `PATH` up to date.
+- The pre-commit hook runs `.scripts/check-docs` and ruff's lint and format checks on every commit, Markdown code samples included, then `make test-fast` when the commit touches code. If ruff refuses, run `make lint`. CI installs the newest ruff, so keep the one on `PATH` up to date.
 - Never run `make publish`, `make publish-test`, `make github-release` or `make release` unless asked: they publish.
 - A release changes the version in both `pyproject.toml` and `src/pgjinja/__init__.py`, and adds its entry to `CHANGELOG.md`.
+
+## Docs
+
+The code is the source of truth: read the code and tests first. Docs hold only what the code can't say, each fact in one place:
+
+- **A comment beside the code:** why it is the way it is, never what it does. Write a rejected option as `Not X: Y`, where X would go.
+- **A test:** a rule the code must keep.
+- **`README.md`:** what it is, how to run and develop it, current decisions that span the codebase (Decisions) and open work (Open: one line per item, deleted when done).
+- **`CONTEXT.md`:** vocabulary, once there are terms worth settling. Use its terms in code, docs and commits.
+- **`AGENTS.md`:** the layout, invariants, rules and workflow for agents.
+- **`CHANGELOG.md`:** what each published version changed, for users. It stays.
+
+Rules:
+
+- Add no other doc files: no ADRs, design docs or plans, whatever a skill says. `.scripts/check-docs` refuses any `*.md` that is neither one of these nor in its `DOCS` line.
+- Never restate signatures, schemas, file layouts or step-by-step behavior in prose. Cite a type or a test, never a doc.
+- When a change makes a doc line or comment false, fix or delete it in the same commit.

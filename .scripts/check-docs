@@ -1,0 +1,51 @@
+#!/bin/bash
+# Blocks a commit that breaks a docs rule (the Docs section of the rules file):
+#   1. no stray doc file: every *.md in the commit is a standard one or matches DOCS;
+#   2. the standard docs are never hard-wrapped: a prose line is never continued on the next line (a CONTEXT.md entry's
+#      `**Term**:`, definition and `_Avoid_` lines are one entry, not a wrapped line).
+# Reads what is staged and changes no files. Run by .githooks/pre-commit (its CHECK). When a check is wrong, fix it here.
+
+# This repo's setting, on one line: more *.md files that may exist, as quoted patterns whose * also matches /. For content,
+# vendored files, and a long doc still in use (the Docs section says when that one goes).
+DOCS=(CHANGELOG.md .junie/guidelines.md)
+
+STANDARD=(README.md AGENTS.md CLAUDE.md CONTEXT.md '[Tt]ests/checklist.md' '[Tt]ests/foreground-notes.md' test/checklist.md test/foreground-notes.md '.claude/commands/*.md' '.claude/skills/*.md')
+
+set -o pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+bad=0
+matches() {
+  local file=$1 pattern; shift
+  for pattern; do [[ $file == $pattern ]] && return 0; done
+  return 1
+}
+
+# 1. The whole index, not only what is new, so that a kept long doc has to be named in DOCS.
+while IFS= read -r -d '' file; do
+  matches "$file" "${STANDARD[@]}" "${DOCS[@]}" && continue
+  echo "check-docs: $file is a stray doc file; the why goes in a comment beside the code (rejected options as \"Not X: Y\"), cross-cutting decisions in README › Decisions, open work in README › Open (see Docs in the rules file)" >&2
+  bad=1
+done < <(git ls-files --cached -z -- '*.md')
+
+# 2. A line continues the paragraph above when neither starts a block (list, heading, table, quote, fence, HTML).
+while IFS= read -r -d '' file; do
+  matches "$file" "${STANDARD[@]}" || continue
+  git show ":$file" | awk -v f="$file" '
+    NR == 1 && /^---$/ { front = 1; next }
+    front { if ($0 ~ /^---$/) front = 0; next }
+    /^[[:space:]]*(```|~~~)/ { fence = !fence; prev = ""; next }
+    fence { next }
+    {
+      blank = $0 ~ /^[[:space:]]*$/
+      starts = $0 ~ /^[[:space:]]*([-*+][[:space:]]|[0-9]+\.[[:space:]]|>|#|\||<|---|_Avoid_|\[[^]]+\]:)/
+      if (!blank && !starts && prev != "" && prev !~ /^[[:space:]]*(#|\||<|---)/ && prev !~ /  $/ && prev !~ /^\*\*[^*]+\*\*.*:$/) {
+        printf "check-docs: %s:%d is hard-wrapped onto the line above; join them, or add a blank line\n", f, NR > "/dev/stderr"
+        bad = 1
+      }
+      prev = blank ? "" : $0
+    }
+    END { exit bad }
+  ' || bad=1
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.md')
+
+exit $bad

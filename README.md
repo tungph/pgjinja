@@ -17,14 +17,14 @@ When you call `query(template, params, model)`, the library reads the SQL templa
 
 If a model is provided, pgjinja injects `_model_fields_` into template context so templates can select model-defined columns directly. This keeps SQL column lists aligned with your Pydantic schema without hand-maintaining SELECT fields in multiple places.
 
-Both clients lazily open their connection pool on first use and retry failed query execution attempts (default: 2 attempts total), logging pool stats to help diagnose failures.
+Both clients lazily open their connection pool on first use and retry a query that fails with a connection-type error (default: 2 attempts in total). A query that still fails raises `PgJinjaQueryError`, with the original error as its cause.
 
 ## Getting Started
 
 ### Prerequisites
 
 - Python `>=3.11`
-- `[uv](https://docs.astral.sh/uv/)`
+- [uv](https://docs.astral.sh/uv/)
 - PostgreSQL (local or remote)
 
 ### Installation
@@ -55,7 +55,7 @@ The library is configured in Python through `PgJinjaSettings`:
 | `dbname`           | No       | `postgres`        | Database name                           |
 | `template_dir`     | No       | current directory | Directory containing SQL template files |
 | `min_size`         | No       | `4`               | Minimum pool size                       |
-| `max_size`         | No       | `None`            | Maximum pool size (`None` = unlimited)  |
+| `max_size`         | No       | `None`            | Maximum pool size (`None` = `min_size`) |
 | `application_name` | No       | `pgjinja`         | Label for PostgreSQL connection logs    |
 
 
@@ -83,8 +83,6 @@ If you keep a single `PgJinja` or `PgJinjaAsync` instance for the whole process 
 
 - **Async:** `await client.close()` in your teardown path (for example ASGI lifespan `shutdown`, or a `finally` block in `asyncio.run()`).
 - **Sync:** `client.close()` on process exit or in your framework’s shutdown hook.
-
-If the pool was opened and the client is destroyed without closing, you may see a log warning asking you to use `await client.close()` for async clients.
 
 Example (FastAPI-style lifespan):
 
@@ -120,7 +118,7 @@ Run tests:
 make test
 ```
 
-`tests/test_integration_db.py` (marker `integration`) is skipped unless `PGJINJA_TEST_DSN` points to a throwaway PostgreSQL database: it drops and recreates the table `pgjinja_test_users`. `make test-fast` leaves it out and runs the rest; `make hooks`, once per clone, turns on the pre-commit hook: ruff's lint and format checks on every commit (it needs `ruff` on `PATH`, as `make lint` does), then `make test-fast` when the commit touches code.
+`tests/test_integration_db.py` (marker `integration`) is skipped unless `PGJINJA_TEST_DSN` points to a throwaway PostgreSQL database: it drops and recreates the table `pgjinja_test_users`. `make test-fast` leaves it out and runs the rest; `make hooks`, once per clone, turns on the pre-commit hook: a check for stray doc files and ruff's lint and format checks on every commit (it needs `ruff` on `PATH`, as `make lint` does), then `make test-fast` when the commit touches code.
 
 Or run lint + formatting checks:
 
@@ -135,25 +133,6 @@ make lint
 | ---------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | PostgreSQL | Executes rendered SQL templates via psycopg3 pool connections | Run PostgreSQL locally (for example via Docker or system package) and create a database/user reachable by `PgJinjaSettings` | None required by library itself (credentials provided in `PgJinjaSettings`; example script reads `examples/config.ini`) |
 
-
-## Project Structure
-
-```text
-.
-├── src/pgjinja/
-│   ├── pgjinja.py                  # Sync client (ConnectionPool + template execution)
-│   ├── pgjinja_async.py            # Async client (AsyncConnectionPool + template execution)
-│   ├── schemas/pgjinja_settings.py # Typed DB and pool configuration model
-│   └── shared/
-│       ├── common.py               # Template reading and model-field helpers
-│       └── execution.py            # Shared query prep and result mapping helpers
-├── tests/                          # Unit/integration-style test suite
-├── examples/
-│   ├── merchant_example.py         # End-to-end async usage example
-│   └── template/                   # Example SQL Jinja templates
-├── pyproject.toml                  # Packaging, dependencies, pytest/ruff config
-└── Makefile                        # Common development and release commands
-```
 
 ## Common Tasks
 
@@ -170,6 +149,23 @@ make lint
 | Run example app      | `make run-example` |
 | Publish to PyPI      | `make publish`     |
 
+
+## Decisions
+
+- **Values are bound, never pasted into the SQL:** templates are rendered by JinjaSql, which turns each value into a bind parameter. Only what a template marks `sqlsafe`, or `identifier` for a quoted name, goes in as SQL text.
+- **The pool opens on the first query, not in the constructor:** a client can be created at import time, before the database or an event loop is running. Whoever creates a client closes it.
+- **Only connection-type errors are retried:** any other error, such as a syntax error or a broken constraint, would fail the same way again.
+- **Logs never show parameter values:** a failed query is logged with its SQL text and parameter names or count only.
+
+## Open
+
+Not supported yet:
+
+- Transactions that span several queries.
+- Streaming or paging through large result sets; every row is fetched into memory.
+- Template inheritance and includes (`{% extends %}`, `{% include %}`): templates are rendered without a loader.
+- Picking up an edited template without a restart; templates are cached for the life of the process.
+- SSL, connection timeout and statement timeout fields in `PgJinjaSettings`.
 
 ## Maintainer
 
